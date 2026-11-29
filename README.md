@@ -71,7 +71,7 @@ Use this as release coverage and regression signal, not a channel speed ranking.
 
 <!-- release-coverage:start -->
 
-Latest imported release coverage run: `2026-11-28T23:11:44.197Z`
+Latest imported release coverage run: `2026-11-29T01:20:19.121Z`
 
 | Version | p50 σ | Telegram | Discord | Slack | WhatsApp | RPC | Control UI |
 |---|---:|---:|---:|---:|---:|---:|---:|
@@ -594,21 +594,21 @@ Discord release runs use the OpenClaw Discord QA harness with `mock-openai`, sce
 
 | npm version | RTT p50 | RTT p95 | RSS p50 | RSS p95 | Status |
 |---|---:|---:|---:|---:|---|
-| `2026.12.1-beta.1` | - | - | `5,218MB` | `5,276MB` | timeout |
-| `2026.11.11` | - | - | `5,179MB` | `5,259MB` | timeout |
-| `2026.11.10` | - | - | `5,207MB` | `5,273MB` | timeout |
-| `2026.11.10-beta.3` | - | - | `5,126MB` | `5,190MB` | timeout |
-| `2026.11.10-beta.2` | - | - | `5,114MB` | `5,197MB` | timeout |
-| `2026.11.10-beta.1` | - | - | `5,188MB` | `5,273MB` | timeout |
-| `2026.11.9` | - | - | `5,133MB` | `5,179MB` | timeout |
+| `2026.12.1-beta.1` | - | - | `5,226MB` | `5,265MB` | timeout |
+| `2026.11.11` | - | - | `5,117MB` | `5,186MB` | timeout |
+| `2026.11.10` | - | - | `5,099MB` | `5,150MB` | timeout |
+| `2026.11.10-beta.3` | - | - | `5,121MB` | `5,159MB` | timeout |
+| `2026.11.10-beta.2` | - | - | `5,185MB` | `5,301MB` | timeout |
+| `2026.11.10-beta.1` | - | - | `5,208MB` | `5,236MB` | timeout |
+| `2026.11.9` | - | - | `5,210MB` | `5,258MB` | timeout |
 | `2026.11.8` | - | - | `5,130MB` | `5,176MB` | timeout |
-| `2026.11.7` | - | - | `5,205MB` | `5,255MB` | timeout |
-| `2026.11.6` | - | - | `5,215MB` | `5,256MB` | timeout |
-| `2026.11.5` | - | - | `5,254MB` | `5,292MB` | timeout |
-| `2026.11.5-beta.4` | - | - | `5,177MB` | `5,229MB` | timeout |
-| `2026.11.5-beta.3` | - | - | `5,221MB` | `5,259MB` | timeout |
-| `2026.11.5-beta.2` | - | - | `5,116MB` | `5,188MB` | timeout |
-| `2026.11.5-beta.1` | - | - | `5,210MB` | `5,245MB` | timeout |
+| `2026.11.7` | - | - | `5,200MB` | `5,251MB` | timeout |
+| `2026.11.6` | - | - | `5,203MB` | `5,258MB` | timeout |
+| `2026.11.5` | - | - | `5,216MB` | `5,246MB` | timeout |
+| `2026.11.5-beta.4` | - | - | `5,221MB` | `5,251MB` | timeout |
+| `2026.11.5-beta.3` | - | - | `5,107MB` | `5,150MB` | timeout |
+| `2026.11.5-beta.2` | - | - | `5,191MB` | `5,256MB` | timeout |
+| `2026.11.5-beta.1` | - | - | `5,132MB` | `5,188MB` | timeout |
 | `2026.11.4` | `1,163ms` | `1,792ms` | `5,249MB` | `5,298MB` | ok |
 | `2026.11.3` | `1,124ms` | `1,376ms` | `5,278MB` | `5,338MB` | ok |
 | `2026.11.2` | `1,205ms` | `1,350ms` | `5,232MB` | `5,263MB` | ok |
