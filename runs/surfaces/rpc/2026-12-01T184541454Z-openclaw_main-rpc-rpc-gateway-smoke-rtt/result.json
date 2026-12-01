@@ -1,0 +1,278 @@
+{
+  "surface": {
+    "id": "rpc",
+    "label": "RPC",
+    "scenario": "rpc-gateway-smoke"
+  },
+  "package": {
+    "spec": "openclaw@main",
+    "version": "2026.11.12+4960acdb40"
+  },
+  "run": {
+    "id": "2026-12-01T184541454Z-openclaw_main-rpc-rpc-gateway-smoke-rtt",
+    "startedAt": "2026-12-01T18:45:41.454Z",
+    "finishedAt": "2026-12-01T18:47:22.091Z",
+    "durationMs": 100637,
+    "status": "pass"
+  },
+  "polling": {
+    "attemptSamples": [
+      1,
+      1,
+      1,
+      1,
+      1,
+      1,
+      1,
+      1,
+      1,
+      1
+    ],
+    "retryCount": 0,
+    "maxAttempts": 1
+  },
+  "mode": {
+    "providerMode": "gateway-rpc",
+    "source": "surface-import"
+  },
+  "rtt": {
+    "warmSamples": [
+      5,
+      7,
+      11,
+      5,
+      11,
+      4,
+      3,
+      11,
+      3,
+      9
+    ],
+    "failedSamples": 0,
+    "sources": [
+      "gateway-rpc"
+    ],
+    "avgMs": 6.9,
+    "p50Ms": 5,
+    "p95Ms": 11,
+    "maxMs": 11
+  },
+  "resources": {
+    "measurement": {
+      "kind": "process-max-rss",
+      "scope": "qa-command",
+      "command": "node --import tsx ../openclaw-rtt/scripts/measure-rpc-rtt.mjs --output-dir <dir>"
+    },
+    "maxRssKbSamples": [
+      110072,
+      92688,
+      91876,
+      92840,
+      93284,
+      92824,
+      94164,
+      94128,
+      93232,
+      93868
+    ],
+    "elapsedSecondsSamples": [
+      11.96,
+      9.09,
+      9.24,
+      9.81,
+      9.76,
+      10.53,
+      11.23,
+      9.7,
+      9.68,
+      9.65
+    ],
+    "maxRssKb": {
+      "avg": 94897.6,
+      "p50": 93232,
+      "p95": 110072,
+      "max": 110072
+    },
+    "elapsedSeconds": {
+      "avg": 10.065000000000001,
+      "p50": 9.7,
+      "p95": 11.96,
+      "max": 11.96
+    }
+  },
+  "samples": [
+    {
+      "index": 1,
+      "status": "pass",
+      "attempts": 1,
+      "rttMs": 5,
+      "rttSource": "gateway-rpc",
+      "rttMeasurement": {
+        "finalMatchedReplyRttMs": 5,
+        "requestStartedAt": "2026-12-01T18:45:41.454Z",
+        "responseObservedAt": "2026-12-01T18:45:53.318Z",
+        "method": "health,config.get",
+        "source": "gateway-rpc"
+      },
+      "maxRssKb": 110072,
+      "elapsedSeconds": 11.96,
+      "details": "{\"connectMs\":79,\"iterations\":10,\"methods\":[\"health\",\"config.get\"],\"warmups\":1,\"overall\":{\"avgMs\":12,\"p50Ms\":5,\"p95Ms\":27,\"maxMs\":45},\"byMethod\":{\"health\":{\"failures\":0,\"warmupSamples\":[206],\"avgMs\":23,\"p50Ms\":21,\"p95Ms\":45,\"maxMs\":45},\"config.get\":{\"failures\":0,\"warmupSamples\":[100],\"avgMs\":2,\"p50Ms\":1,\"p95Ms\":5,\"maxMs\":5}}}"
+    },
+    {
+      "index": 2,
+      "status": "pass",
+      "attempts": 1,
+      "rttMs": 7,
+      "rttSource": "gateway-rpc",
+      "rttMeasurement": {
+        "finalMatchedReplyRttMs": 7,
+        "requestStartedAt": "2026-12-01T18:45:53.393Z",
+        "responseObservedAt": "2026-12-01T18:46:02.424Z",
+        "method": "health,config.get",
+        "source": "gateway-rpc"
+      },
+      "maxRssKb": 92688,
+      "elapsedSeconds": 9.09,
+      "details": "{\"connectMs\":36,\"iterations\":10,\"methods\":[\"health\",\"config.get\"],\"warmups\":1,\"overall\":{\"avgMs\":17,\"p50Ms\":7,\"p95Ms\":31,\"maxMs\":142},\"byMethod\":{\"health\":{\"failures\":0,\"warmupSamples\":[113],\"avgMs\":32,\"p50Ms\":20,\"p95Ms\":142,\"maxMs\":142},\"config.get\":{\"failures\":0,\"warmupSamples\":[118],\"avgMs\":2,\"p50Ms\":1,\"p95Ms\":7,\"maxMs\":7}}}"
+    },
+    {
+      "index": 3,
+      "status": "pass",
+      "attempts": 1,
+      "rttMs": 11,
+      "rttSource": "gateway-rpc",
+      "rttMeasurement": {
+        "finalMatchedReplyRttMs": 11,
+        "requestStartedAt": "2026-12-01T18:46:02.502Z",
+        "responseObservedAt": "2026-12-01T18:46:11.671Z",
+        "method": "health,config.get",
+        "source": "gateway-rpc"
+      },
+      "maxRssKb": 91876,
+      "elapsedSeconds": 9.24,
+      "details": "{\"connectMs\":48,\"iterations\":10,\"methods\":[\"health\",\"config.get\"],\"warmups\":1,\"overall\":{\"avgMs\":19,\"p50Ms\":11,\"p95Ms\":66,\"maxMs\":137},\"byMethod\":{\"health\":{\"failures\":0,\"warmupSamples\":[111],\"avgMs\":27,\"p50Ms\":14,\"p95Ms\":137,\"maxMs\":137},\"config.get\":{\"failures\":0,\"warmupSamples\":[90],\"avgMs\":10,\"p50Ms\":2,\"p95Ms\":66,\"maxMs\":66}}}"
+    },
+    {
+      "index": 4,
+      "status": "pass",
+      "attempts": 1,
+      "rttMs": 5,
+      "rttSource": "gateway-rpc",
+      "rttMeasurement": {
+        "finalMatchedReplyRttMs": 5,
+        "requestStartedAt": "2026-12-01T18:46:11.746Z",
+        "responseObservedAt": "2026-12-01T18:46:21.492Z",
+        "method": "health,config.get",
+        "source": "gateway-rpc"
+      },
+      "maxRssKb": 92840,
+      "elapsedSeconds": 9.81,
+      "details": "{\"connectMs\":163,\"iterations\":10,\"methods\":[\"health\",\"config.get\"],\"warmups\":1,\"overall\":{\"avgMs\":23,\"p50Ms\":5,\"p95Ms\":105,\"maxMs\":141},\"byMethod\":{\"health\":{\"failures\":0,\"warmupSamples\":[122],\"avgMs\":45,\"p50Ms\":25,\"p95Ms\":141,\"maxMs\":141},\"config.get\":{\"failures\":0,\"warmupSamples\":[69],\"avgMs\":1,\"p50Ms\":0,\"p95Ms\":5,\"maxMs\":5}}}"
+    },
+    {
+      "index": 5,
+      "status": "pass",
+      "attempts": 1,
+      "rttMs": 11,
+      "rttSource": "gateway-rpc",
+      "rttMeasurement": {
+        "finalMatchedReplyRttMs": 11,
+        "requestStartedAt": "2026-12-01T18:46:21.584Z",
+        "responseObservedAt": "2026-12-01T18:46:31.264Z",
+        "method": "health,config.get",
+        "source": "gateway-rpc"
+      },
+      "maxRssKb": 93284,
+      "elapsedSeconds": 9.76,
+      "details": "{\"connectMs\":39,\"iterations\":10,\"methods\":[\"health\",\"config.get\"],\"warmups\":1,\"overall\":{\"avgMs\":21,\"p50Ms\":11,\"p95Ms\":46,\"maxMs\":196},\"byMethod\":{\"health\":{\"failures\":0,\"warmupSamples\":[147],\"avgMs\":37,\"p50Ms\":17,\"p95Ms\":196,\"maxMs\":196},\"config.get\":{\"failures\":0,\"warmupSamples\":[87],\"avgMs\":4,\"p50Ms\":1,\"p95Ms\":21,\"maxMs\":21}}}"
+    },
+    {
+      "index": 6,
+      "status": "pass",
+      "attempts": 1,
+      "rttMs": 4,
+      "rttSource": "gateway-rpc",
+      "rttMeasurement": {
+        "finalMatchedReplyRttMs": 4,
+        "requestStartedAt": "2026-12-01T18:46:31.342Z",
+        "responseObservedAt": "2026-12-01T18:46:41.795Z",
+        "method": "health,config.get",
+        "source": "gateway-rpc"
+      },
+      "maxRssKb": 92824,
+      "elapsedSeconds": 10.53,
+      "details": "{\"connectMs\":150,\"iterations\":10,\"methods\":[\"health\",\"config.get\"],\"warmups\":1,\"overall\":{\"avgMs\":23,\"p50Ms\":4,\"p95Ms\":46,\"maxMs\":183},\"byMethod\":{\"health\":{\"failures\":0,\"warmupSamples\":[166],\"avgMs\":43,\"p50Ms\":27,\"p95Ms\":183,\"maxMs\":183},\"config.get\":{\"failures\":0,\"warmupSamples\":[187],\"avgMs\":2,\"p50Ms\":2,\"p95Ms\":4,\"maxMs\":4}}}"
+    },
+    {
+      "index": 7,
+      "status": "pass",
+      "attempts": 1,
+      "rttMs": 3,
+      "rttSource": "gateway-rpc",
+      "rttMeasurement": {
+        "finalMatchedReplyRttMs": 3,
+        "requestStartedAt": "2026-12-01T18:46:41.880Z",
+        "responseObservedAt": "2026-12-01T18:46:53.036Z",
+        "method": "health,config.get",
+        "source": "gateway-rpc"
+      },
+      "maxRssKb": 94164,
+      "elapsedSeconds": 11.23,
+      "details": "{\"connectMs\":134,\"iterations\":10,\"methods\":[\"health\",\"config.get\"],\"warmups\":1,\"overall\":{\"avgMs\":24,\"p50Ms\":3,\"p95Ms\":89,\"maxMs\":182},\"byMethod\":{\"health\":{\"failures\":0,\"warmupSamples\":[219],\"avgMs\":47,\"p50Ms\":20,\"p95Ms\":182,\"maxMs\":182},\"config.get\":{\"failures\":0,\"warmupSamples\":[79],\"avgMs\":2,\"p50Ms\":1,\"p95Ms\":3,\"maxMs\":3}}}"
+    },
+    {
+      "index": 8,
+      "status": "pass",
+      "attempts": 1,
+      "rttMs": 11,
+      "rttSource": "gateway-rpc",
+      "rttMeasurement": {
+        "finalMatchedReplyRttMs": 11,
+        "requestStartedAt": "2026-12-01T18:46:53.130Z",
+        "responseObservedAt": "2026-12-01T18:47:02.748Z",
+        "method": "health,config.get",
+        "source": "gateway-rpc"
+      },
+      "maxRssKb": 94128,
+      "elapsedSeconds": 9.7,
+      "details": "{\"connectMs\":28,\"iterations\":10,\"methods\":[\"health\",\"config.get\"],\"warmups\":1,\"overall\":{\"avgMs\":12,\"p50Ms\":11,\"p95Ms\":25,\"maxMs\":44},\"byMethod\":{\"health\":{\"failures\":0,\"warmupSamples\":[114],\"avgMs\":19,\"p50Ms\":13,\"p95Ms\":44,\"maxMs\":44},\"config.get\":{\"failures\":0,\"warmupSamples\":[110],\"avgMs\":5,\"p50Ms\":4,\"p95Ms\":11,\"maxMs\":11}}}"
+    },
+    {
+      "index": 9,
+      "status": "pass",
+      "attempts": 1,
+      "rttMs": 3,
+      "rttSource": "gateway-rpc",
+      "rttMeasurement": {
+        "finalMatchedReplyRttMs": 3,
+        "requestStartedAt": "2026-12-01T18:47:02.821Z",
+        "responseObservedAt": "2026-12-01T18:47:12.433Z",
+        "method": "health,config.get",
+        "source": "gateway-rpc"
+      },
+      "maxRssKb": 93232,
+      "elapsedSeconds": 9.68,
+      "details": "{\"connectMs\":46,\"iterations\":10,\"methods\":[\"health\",\"config.get\"],\"warmups\":1,\"overall\":{\"avgMs\":22,\"p50Ms\":3,\"p95Ms\":107,\"maxMs\":177},\"byMethod\":{\"health\":{\"failures\":0,\"warmupSamples\":[185],\"avgMs\":42,\"p50Ms\":17,\"p95Ms\":177,\"maxMs\":177},\"config.get\":{\"failures\":0,\"warmupSamples\":[100],\"avgMs\":2,\"p50Ms\":1,\"p95Ms\":3,\"maxMs\":3}}}"
+    },
+    {
+      "index": 10,
+      "status": "pass",
+      "attempts": 1,
+      "rttMs": 9,
+      "rttSource": "gateway-rpc",
+      "rttMeasurement": {
+        "finalMatchedReplyRttMs": 9,
+        "requestStartedAt": "2026-12-01T18:47:12.504Z",
+        "responseObservedAt": "2026-12-01T18:47:22.091Z",
+        "method": "health,config.get",
+        "source": "gateway-rpc"
+      },
+      "maxRssKb": 93868,
+      "elapsedSeconds": 9.65,
+      "details": "{\"connectMs\":65,\"iterations\":10,\"methods\":[\"health\",\"config.get\"],\"warmups\":1,\"overall\":{\"avgMs\":17,\"p50Ms\":9,\"p95Ms\":41,\"maxMs\":126},\"byMethod\":{\"health\":{\"failures\":0,\"warmupSamples\":[108],\"avgMs\":31,\"p50Ms\":17,\"p95Ms\":126,\"maxMs\":126},\"config.get\":{\"failures\":0,\"warmupSamples\":[115],\"avgMs\":3,\"p50Ms\":2,\"p95Ms\":9,\"maxMs\":9}}}"
+    }
+  ],
+  "artifacts": {
+    "resultPath": "runs/surfaces/rpc/2026-12-01T184541454Z-openclaw_main-rpc-rpc-gateway-smoke-rtt/result.json"
+  }
+}
