@@ -615,16 +615,16 @@ Discord release runs use the OpenClaw Discord QA harness with `mock-openai`, sce
 | `2026.12.1-beta.1` | - | - | `5,226MB` | `5,270MB` | timeout |
 | `2026.11.13` | - | - | - | - | missing: no imported run |
 | `2026.11.12` | - | - | `5,205MB` | `5,241MB` | timeout |
-| `2026.11.11` | - | - | `5,216MB` | `5,265MB` | timeout |
+| `2026.11.11` | - | - | `5,217MB` | `5,265MB` | timeout |
 | `2026.11.10` | - | - | `5,072MB` | `5,149MB` | timeout |
 | `2026.11.10-beta.3` | - | - | `5,199MB` | `5,281MB` | timeout |
 | `2026.11.10-beta.2` | - | - | `5,190MB` | `5,282MB` | timeout |
 | `2026.11.10-beta.1` | - | - | `5,205MB` | `5,249MB` | timeout |
 | `2026.11.9` | - | - | `5,202MB` | `5,259MB` | timeout |
-| `2026.11.8` | - | - | `5,272MB` | `5,343MB` | timeout |
-| `2026.11.7` | - | - | `5,221MB` | `5,280MB` | timeout |
-| `2026.11.6` | - | - | `5,107MB` | `5,195MB` | timeout |
-| `2026.11.5` | - | - | `5,127MB` | `5,191MB` | timeout |
+| `2026.11.8` | - | - | `5,207MB` | `5,258MB` | timeout |
+| `2026.11.7` | - | - | `5,211MB` | `5,244MB` | timeout |
+| `2026.11.6` | - | - | `5,215MB` | `5,315MB` | timeout |
+| `2026.11.5` | - | - | `5,214MB` | `5,264MB` | timeout |
 | `2026.11.5-beta.4` | - | - | `5,196MB` | `5,281MB` | timeout |
 | `2026.11.5-beta.3` | - | - | `5,201MB` | `5,316MB` | timeout |
 | `2026.11.5-beta.2` | - | - | `5,221MB` | `5,269MB` | timeout |
