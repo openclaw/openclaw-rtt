@@ -71,13 +71,14 @@ Use this as release coverage and regression signal, not a channel speed ranking.
 
 <!-- release-coverage:start -->
 
-Latest imported release coverage run: `2026-12-01T01:18:17.123Z`
+Latest imported release coverage run: `2026-12-01T03:49:28.088Z`
 
 | Version | p50 σ | Telegram | Discord | Slack | WhatsApp | RPC | Control UI |
 |---|---:|---:|---:|---:|---:|---:|---:|
 | `2026.12.1-beta.3` | `886ms` | `2,001ms` | - | fail | fail | `1ms` | `270ms` |
 | `2026.12.1-beta.2` | `901ms` | `1,999ms` | timeout | fail | fail | `3ms` | `183ms` |
 | `2026.12.1-beta.1` | `901ms` | `2,000ms` | timeout | fail | fail | `4ms` | `186ms` |
+| `2026.11.13` | n/a | - | - | fail | fail | - | - |
 | `2026.11.12` | `902ms` | `2,000ms` | timeout | fail | fail | `5ms` | `181ms` |
 | `2026.11.11` | `900ms` | `1,998ms` | timeout | fail | fail | `5ms` | `187ms` |
 | `2026.11.10` | `900ms` | `1,998ms` | timeout | fail | fail | `5ms` | `184ms` |
@@ -253,6 +254,7 @@ Latest imported surface run: `2026-12-01T01:18:17.123Z`
 | `2026.12.1-beta.3` | `1ms` | `270ms` |
 | `2026.12.1-beta.2` | `3ms` | `183ms` |
 | `2026.12.1-beta.1` | `4ms` | `186ms` |
+| `2026.11.13` | - | - |
 | `2026.11.12` | `5ms` | `181ms` |
 | `2026.11.11` | `5ms` | `187ms` |
 | `2026.11.10` | `5ms` | `184ms` |
@@ -428,6 +430,7 @@ The system under test is the published package running its own Telegram bot. The
 | `2026.12.1-beta.3` | `2,001ms` | `2,011ms` | `89MB` | `89MB` | ok |
 | `2026.12.1-beta.2` | `1,999ms` | `2,006ms` | `89MB` | `89MB` | ok |
 | `2026.12.1-beta.1` | `2,000ms` | `2,003ms` | `88MB` | `88MB` | ok |
+| `2026.11.13` | - | - | - | - | missing: no imported run |
 | `2026.11.12` | `2,000ms` | `2,002ms` | `89MB` | `89MB` | ok |
 | `2026.11.11` | `1,998ms` | `2,092ms` | `88MB` | `88MB` | ok |
 | `2026.11.10` | `1,998ms` | `2,006ms` | `87MB` | `87MB` | ok |
@@ -606,6 +609,7 @@ Discord release runs use the OpenClaw Discord QA harness with `mock-openai`, sce
 | `2026.12.1-beta.3` | - | - | - | - | missing: no imported run |
 | `2026.12.1-beta.2` | - | - | `5,230MB` | `5,281MB` | timeout |
 | `2026.12.1-beta.1` | - | - | `5,226MB` | `5,270MB` | timeout |
+| `2026.11.13` | - | - | - | - | missing: no imported run |
 | `2026.11.12` | - | - | `5,205MB` | `5,241MB` | timeout |
 | `2026.11.11` | - | - | `5,220MB` | `5,268MB` | timeout |
 | `2026.11.10` | - | - | `5,072MB` | `5,149MB` | timeout |
@@ -779,6 +783,7 @@ Slack release runs use the OpenClaw Slack QA harness with `mock-openai`, scenari
 | `2026.12.1-beta.3` | - | - | `5,451MB` | `5,451MB` | failed |
 | `2026.12.1-beta.2` | - | - | `5,631MB` | `5,631MB` | failed |
 | `2026.12.1-beta.1` | - | - | `5,616MB` | `5,616MB` | failed |
+| `2026.11.13` | - | - | `5,521MB` | `5,521MB` | failed |
 | `2026.11.12` | - | - | `5,439MB` | `5,439MB` | failed |
 | `2026.11.11` | - | - | `5,493MB` | `5,493MB` | failed |
 | `2026.11.10` | - | - | `5,502MB` | `5,502MB` | failed |
@@ -952,6 +957,7 @@ WhatsApp release runs use the OpenClaw WhatsApp QA harness with `mock-openai`, s
 | `2026.12.1-beta.3` | - | - | `5,282MB` | `5,282MB` | failed: QA command exited with status 1 after producing a missing summary. |
 | `2026.12.1-beta.2` | - | - | `5,435MB` | `5,435MB` | failed: QA command exited with status 1 after producing a missing summary. |
 | `2026.12.1-beta.1` | - | - | `5,546MB` | `5,546MB` | failed: QA command exited with status 1 after producing a missing summary. |
+| `2026.11.13` | - | - | `5,454MB` | `5,454MB` | failed: QA command exited with status 1 after producing a missing summary. |
 | `2026.11.12` | - | - | `5,554MB` | `5,554MB` | failed: QA command exited with status 1 after producing a missing summary. |
 | `2026.11.11` | - | - | `5,620MB` | `5,620MB` | failed: QA command exited with status 1 after producing a missing summary. |
 | `2026.11.10` | - | - | `5,441MB` | `5,441MB` | failed: QA command exited with status 1 after producing a missing summary. |
