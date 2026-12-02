@@ -71,10 +71,11 @@ Use this as release coverage and regression signal, not a channel speed ranking.
 
 <!-- release-coverage:start -->
 
-Latest imported release coverage run: `2026-12-02T05:33:38.642Z`
+Latest imported release coverage run: `2026-12-02T06:42:17.898Z`
 
 | Version | p50 σ | Telegram | Discord | Slack | WhatsApp | RPC | Control UI |
 |---|---:|---:|---:|---:|---:|---:|---:|
+| `2026.12.1` | n/a | `2,003ms` | - | - | - | - | - |
 | `2026.12.1-beta.4` | `892ms` | `1,999ms` | - | fail | fail | `5ms` | `227ms` |
 | `2026.12.1-beta.3` | `886ms` | `2,001ms` | - | fail | fail | `1ms` | `270ms` |
 | `2026.12.1-beta.2` | `901ms` | `1,999ms` | timeout | fail | fail | `3ms` | `183ms` |
@@ -252,6 +253,7 @@ Latest imported surface run: `2026-12-01T13:01:04.182Z`
 
 | Version | RPC | Control UI |
 |---|---:|---:|
+| `2026.12.1` | - | - |
 | `2026.12.1-beta.4` | `5ms` | `227ms` |
 | `2026.12.1-beta.3` | `1ms` | `270ms` |
 | `2026.12.1-beta.2` | `3ms` | `183ms` |
@@ -429,6 +431,7 @@ The system under test is the published package running its own Telegram bot. The
 
 | npm version | RTT p50 | RTT p95 | RSS p50 | RSS p95 | Status |
 |---|---:|---:|---:|---:|---|
+| `2026.12.1` | `2,003ms` | `2,006ms` | `89MB` | `89MB` | ok |
 | `2026.12.1-beta.4` | `1,999ms` | `2,007ms` | `89MB` | `89MB` | ok |
 | `2026.12.1-beta.3` | `2,001ms` | `2,011ms` | `89MB` | `89MB` | ok |
 | `2026.12.1-beta.2` | `1,999ms` | `2,006ms` | `89MB` | `89MB` | ok |
@@ -609,6 +612,7 @@ Discord release runs use the OpenClaw Discord QA harness with `mock-openai`, sce
 
 | npm version | RTT p50 | RTT p95 | RSS p50 | RSS p95 | Status |
 |---|---:|---:|---:|---:|---|
+| `2026.12.1` | - | - | - | - | missing: no imported run |
 | `2026.12.1-beta.4` | - | - | - | - | missing: no imported run |
 | `2026.12.1-beta.3` | - | - | - | - | missing: no imported run |
 | `2026.12.1-beta.2` | - | - | `5,230MB` | `5,281MB` | timeout |
@@ -784,6 +788,7 @@ Slack release runs use the OpenClaw Slack QA harness with `mock-openai`, scenari
 
 | npm version | RTT p50 | RTT p95 | RSS p50 | RSS p95 | Status |
 |---|---:|---:|---:|---:|---|
+| `2026.12.1` | - | - | - | - | missing: no imported run |
 | `2026.12.1-beta.4` | - | - | `5,413MB` | `5,413MB` | failed |
 | `2026.12.1-beta.3` | - | - | `5,451MB` | `5,451MB` | failed |
 | `2026.12.1-beta.2` | - | - | `5,631MB` | `5,631MB` | failed |
@@ -959,6 +964,7 @@ WhatsApp release runs use the OpenClaw WhatsApp QA harness with `mock-openai`, s
 
 | npm version | RTT p50 | RTT p95 | RSS p50 | RSS p95 | Status |
 |---|---:|---:|---:|---:|---|
+| `2026.12.1` | - | - | - | - | missing: no imported run |
 | `2026.12.1-beta.4` | - | - | `5,527MB` | `5,527MB` | failed: QA command exited with status 1 after producing a missing summary. |
 | `2026.12.1-beta.3` | - | - | `5,282MB` | `5,282MB` | failed: QA command exited with status 1 after producing a missing summary. |
 | `2026.12.1-beta.2` | - | - | `5,435MB` | `5,435MB` | failed: QA command exited with status 1 after producing a missing summary. |
