@@ -77,7 +77,7 @@ Latest imported release coverage run: `2026-12-03T11:49:35.090Z`
 |---|---:|---:|---:|---:|---:|---:|---:|
 | `2026.12.1` | `901ms` | `2,003ms` | - | fail | fail | `6ms` | `190ms` |
 | `2026.12.1-beta.4` | `892ms` | `1,999ms` | timeout | fail | fail | `5ms` | `227ms` |
-| `2026.12.1-beta.3` | `886ms` | `2,001ms` | - | fail | fail | `1ms` | `270ms` |
+| `2026.12.1-beta.3` | `886ms` | `2,001ms` | timeout | fail | fail | `1ms` | `270ms` |
 | `2026.12.1-beta.2` | `901ms` | `1,999ms` | timeout | fail | fail | `3ms` | `183ms` |
 | `2026.12.1-beta.1` | `901ms` | `2,000ms` | timeout | fail | fail | `4ms` | `186ms` |
 | `2026.11.13` | `900ms` | `2,000ms` | timeout | fail | fail | `6ms` | `187ms` |
@@ -614,15 +614,15 @@ Discord release runs use the OpenClaw Discord QA harness with `mock-openai`, sce
 |---|---:|---:|---:|---:|---|
 | `2026.12.1` | - | - | - | - | missing: no imported run |
 | `2026.12.1-beta.4` | - | - | `5,216MB` | `5,279MB` | timeout |
-| `2026.12.1-beta.3` | - | - | - | - | missing: no imported run |
-| `2026.12.1-beta.2` | - | - | `5,230MB` | `5,281MB` | timeout |
+| `2026.12.1-beta.3` | - | - | `5,232MB` | `5,332MB` | timeout |
+| `2026.12.1-beta.2` | - | - | `5,212MB` | `5,249MB` | timeout |
 | `2026.12.1-beta.1` | - | - | `5,210MB` | `5,261MB` | timeout |
 | `2026.11.13` | - | - | `5,217MB` | `5,280MB` | timeout |
 | `2026.11.12` | - | - | `5,205MB` | `5,241MB` | timeout |
 | `2026.11.11` | - | - | `5,217MB` | `5,265MB` | timeout |
 | `2026.11.10` | - | - | `5,199MB` | `5,240MB` | timeout |
 | `2026.11.10-beta.3` | - | - | `5,211MB` | `5,265MB` | timeout |
-| `2026.11.10-beta.2` | - | - | `5,232MB` | `5,304MB` | timeout |
+| `2026.11.10-beta.2` | - | - | `5,196MB` | `5,248MB` | timeout |
 | `2026.11.10-beta.1` | - | - | `5,205MB` | `5,249MB` | timeout |
 | `2026.11.9` | - | - | `5,202MB` | `5,259MB` | timeout |
 | `2026.11.8` | - | - | `5,213MB` | `5,247MB` | timeout |
