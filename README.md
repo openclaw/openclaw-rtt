@@ -35,13 +35,13 @@ Current `openclaw@main` channel snapshot. Channel jobs run on separate schedules
 
 <!-- latest-main:start -->
 
-Latest imported channel run: `2026-12-04T06:26:43.368Z` · latest `2026.12.1` / `a9bb306bee`
+Latest imported channel run: `2026-12-04T07:11:29.070Z` · latest `2026.12.1` / `06dc45703d`
 
 | Channel | RTT p50 | RTT p95 | RSS p50 | RSS p95 | Status |
 |---|---:|---:|---:|---:|---|
 | Telegram | `1,999ms` | `2,094ms` | `91MB` | `91MB` | ok |
 | Discord | `4,056ms` | `4,810ms` | `1,938MB` | `1,981MB` | ok |
-| Slack | `3,262ms` | `3,285ms` | `1,784MB` | `1,903MB` | ok |
+| Slack | `2,204ms` | `2,543ms` | `1,749MB` | `1,778MB` | ok |
 | WhatsApp | `3,143ms` | `3,638ms` | `1,049MB` | `1,055MB` | stale: latest failed; showing last pass (failed: QA command exited with status 1 after producing a missing summary.) |
 
 <!-- latest-main:end -->
