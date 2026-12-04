@@ -2,6 +2,8 @@
 
 ## Unreleased
 
+- Refresh Node within the existing 24/26 runtime lines and pnpm within the existing 11/12 major versions for CI, hydration, and RTT collection.
+
 - Use the shared Crabbox skill for maintainer proof instead of a vendored workflow copy; document installation and preserve repository approval rules.
 
 - Publish all RTT measurements through verified pull-request merges, preserving pending reports and per-version RSS backfills under one shared writer queue.
