@@ -76,7 +76,7 @@ Latest imported release coverage run: `2026-12-04T01:08:54.593Z`
 | Version | p50 σ | Telegram | Discord | Slack | WhatsApp | RPC | Control UI |
 |---|---:|---:|---:|---:|---:|---:|---:|
 | `2026.12.2` | n/a | `2,000ms` | - | fail | fail | - | - |
-| `2026.12.1` | `901ms` | `2,003ms` | - | fail | fail | `6ms` | `190ms` |
+| `2026.12.1` | `901ms` | `2,003ms` | timeout | fail | fail | `6ms` | `190ms` |
 | `2026.12.1-beta.4` | `892ms` | `1,999ms` | timeout | fail | fail | `5ms` | `227ms` |
 | `2026.12.1-beta.3` | `886ms` | `2,001ms` | timeout | fail | fail | `1ms` | `270ms` |
 | `2026.12.1-beta.2` | `901ms` | `1,999ms` | timeout | fail | fail | `3ms` | `183ms` |
@@ -616,7 +616,7 @@ Discord release runs use the OpenClaw Discord QA harness with `mock-openai`, sce
 | npm version | RTT p50 | RTT p95 | RSS p50 | RSS p95 | Status |
 |---|---:|---:|---:|---:|---|
 | `2026.12.2` | - | - | - | - | missing: no imported run |
-| `2026.12.1` | - | - | - | - | missing: no imported run |
+| `2026.12.1` | - | - | `5,209MB` | `5,268MB` | timeout |
 | `2026.12.1-beta.4` | - | - | `5,216MB` | `5,279MB` | timeout |
 | `2026.12.1-beta.3` | - | - | `5,232MB` | `5,332MB` | timeout |
 | `2026.12.1-beta.2` | - | - | `5,212MB` | `5,249MB` | timeout |
@@ -630,7 +630,7 @@ Discord release runs use the OpenClaw Discord QA harness with `mock-openai`, sce
 | `2026.11.10-beta.1` | - | - | `5,205MB` | `5,249MB` | timeout |
 | `2026.11.9` | - | - | `5,202MB` | `5,259MB` | timeout |
 | `2026.11.8` | - | - | `5,213MB` | `5,247MB` | timeout |
-| `2026.11.7` | - | - | `5,223MB` | `5,281MB` | timeout |
+| `2026.11.7` | - | - | `5,217MB` | `5,264MB` | timeout |
 | `2026.11.6` | - | - | `5,203MB` | `5,245MB` | timeout |
 | `2026.11.5` | - | - | `5,221MB` | `5,258MB` | timeout |
 | `2026.11.5-beta.4` | - | - | `5,196MB` | `5,281MB` | timeout |
