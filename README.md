@@ -71,7 +71,7 @@ Use this as release coverage and regression signal, not a channel speed ranking.
 
 <!-- release-coverage:start -->
 
-Latest imported release coverage run: `2026-12-05T09:53:07.000Z`
+Latest imported release coverage run: `2026-12-05T11:58:44.356Z`
 
 | Version | p50 σ | Telegram | Discord | Slack | WhatsApp | RPC | Control UI |
 |---|---:|---:|---:|---:|---:|---:|---:|
@@ -628,21 +628,21 @@ Discord release runs use the OpenClaw Discord QA harness with `mock-openai`, sce
 | `2026.12.3` | - | - | - | - | missing: no imported run |
 | `2026.12.2` | - | - | - | - | missing: no imported run |
 | `2026.12.1` | - | - | `5,222MB` | `5,288MB` | timeout |
-| `2026.12.1-beta.4` | - | - | `5,219MB` | `5,266MB` | timeout |
+| `2026.12.1-beta.4` | - | - | `5,227MB` | `5,255MB` | timeout |
 | `2026.12.1-beta.3` | - | - | `5,216MB` | `5,270MB` | timeout |
-| `2026.12.1-beta.2` | - | - | `5,212MB` | `5,249MB` | timeout |
+| `2026.12.1-beta.2` | - | - | `5,199MB` | `5,254MB` | timeout |
 | `2026.12.1-beta.1` | - | - | `5,210MB` | `5,261MB` | timeout |
 | `2026.11.13` | - | - | `5,201MB` | `5,266MB` | timeout |
 | `2026.11.12` | - | - | `5,205MB` | `5,241MB` | timeout |
 | `2026.11.11` | - | - | `5,217MB` | `5,265MB` | timeout |
 | `2026.11.10` | - | - | `5,199MB` | `5,240MB` | timeout |
 | `2026.11.10-beta.3` | - | - | `5,181MB` | `5,244MB` | timeout |
-| `2026.11.10-beta.2` | - | - | `5,196MB` | `5,248MB` | timeout |
+| `2026.11.10-beta.2` | - | - | `5,167MB` | `5,206MB` | timeout |
 | `2026.11.10-beta.1` | - | - | `5,205MB` | `5,249MB` | timeout |
 | `2026.11.9` | - | - | `5,202MB` | `5,259MB` | timeout |
 | `2026.11.8` | - | - | `5,213MB` | `5,247MB` | timeout |
 | `2026.11.7` | - | - | `5,217MB` | `5,264MB` | timeout |
-| `2026.11.6` | - | - | `5,203MB` | `5,245MB` | timeout |
+| `2026.11.6` | - | - | `5,187MB` | `5,260MB` | timeout |
 | `2026.11.5` | - | - | `5,221MB` | `5,258MB` | timeout |
 | `2026.11.5-beta.4` | - | - | `5,205MB` | `5,254MB` | timeout |
 | `2026.11.5-beta.3` | - | - | `5,201MB` | `5,316MB` | timeout |
