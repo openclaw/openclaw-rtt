@@ -1,0 +1,71 @@
+{
+  "channel": {
+    "id": "whatsapp",
+    "label": "WhatsApp",
+    "scenario": "whatsapp-canary"
+  },
+  "package": {
+    "spec": "openclaw@main",
+    "version": "2026.12.2+fbbfb37ff3"
+  },
+  "run": {
+    "id": "2026-12-05T011519184Z-openclaw_main-whatsapp-whatsapp-canary-rtt",
+    "startedAt": "2026-12-05T01:15:19.184Z",
+    "finishedAt": "2026-12-05T01:25:14.834Z",
+    "durationMs": 595650,
+    "status": "fail"
+  },
+  "polling": {
+    "attemptSamples": [
+      3
+    ],
+    "retryCount": 2,
+    "maxAttempts": 3
+  },
+  "mode": {
+    "providerMode": "mock-openai"
+  },
+  "rtt": {
+    "warmSamples": [],
+    "failedSamples": 1,
+    "sources": []
+  },
+  "resources": {
+    "measurement": {
+      "kind": "process-max-rss",
+      "scope": "qa-command",
+      "command": "pnpm openclaw qa whatsapp"
+    },
+    "maxRssKbSamples": [
+      522032
+    ],
+    "elapsedSecondsSamples": [
+      183.44
+    ],
+    "maxRssKb": {
+      "avg": 522032,
+      "p50": 522032,
+      "p95": 522032,
+      "max": 522032
+    },
+    "elapsedSeconds": {
+      "avg": 183.44,
+      "p50": 183.44,
+      "p95": 183.44,
+      "max": 183.44
+    }
+  },
+  "samples": [
+    {
+      "index": 1,
+      "status": "fail",
+      "attempts": 3,
+      "maxRssKb": 522032,
+      "elapsedSeconds": 183.44,
+      "details": "QA command exited with status 1 after producing a missing summary."
+    }
+  ],
+  "artifacts": {
+    "resultPath": "runs/whatsapp/2026-12-05T011519184Z-openclaw_main-whatsapp-whatsapp-canary-rtt/result.json"
+  }
+}
