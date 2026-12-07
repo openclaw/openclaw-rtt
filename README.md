@@ -636,8 +636,8 @@ Discord release runs use the OpenClaw Discord QA harness with `mock-openai`, sce
 | `2026.12.3` | - | - | - | - | missing: no imported run |
 | `2026.12.2` | - | - | - | - | missing: no imported run |
 | `2026.12.1` | - | - | `5,222MB` | `5,288MB` | timeout |
-| `2026.12.1-beta.4` | - | - | `5,227MB` | `5,255MB` | timeout |
-| `2026.12.1-beta.3` | - | - | `5,260MB` | `5,347MB` | timeout |
+| `2026.12.1-beta.4` | - | - | `5,196MB` | `5,264MB` | timeout |
+| `2026.12.1-beta.3` | - | - | `5,229MB` | `5,279MB` | timeout |
 | `2026.12.1-beta.2` | - | - | `5,236MB` | `5,263MB` | timeout |
 | `2026.12.1-beta.1` | - | - | `5,210MB` | `5,261MB` | timeout |
 | `2026.11.13` | - | - | `5,230MB` | `5,299MB` | timeout |
