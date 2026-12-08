@@ -1,0 +1,449 @@
+{
+  "channel": {
+    "id": "slack",
+    "label": "Slack",
+    "scenario": "slack-canary"
+  },
+  "package": {
+    "spec": "openclaw@main",
+    "version": "2026.12.3+5f2aee1c40"
+  },
+  "run": {
+    "id": "2026-12-08T005857895Z-openclaw_main-slack-slack-canary-rtt",
+    "startedAt": "2026-12-08T00:58:57.895Z",
+    "finishedAt": "2026-12-08T01:06:55.389Z",
+    "durationMs": 477494,
+    "status": "pass"
+  },
+  "polling": {
+    "attemptSamples": [
+      1,
+      1,
+      1,
+      1,
+      1,
+      1,
+      1,
+      1,
+      1,
+      1,
+      1,
+      1,
+      1,
+      1,
+      1,
+      1,
+      1,
+      1,
+      1,
+      1
+    ],
+    "retryCount": 0,
+    "maxAttempts": 1
+  },
+  "mode": {
+    "providerMode": "mock-openai",
+    "credentialSource": "mock-openai",
+    "credentialRole": "ci"
+  },
+  "rtt": {
+    "warmSamples": [
+      2202,
+      2232,
+      2264,
+      3291,
+      2233,
+      2795,
+      2244,
+      2207,
+      2206,
+      2217,
+      3144,
+      3290,
+      2211,
+      2201,
+      2210,
+      2229,
+      2214,
+      2198,
+      2221,
+      2212
+    ],
+    "failedSamples": 0,
+    "sources": [
+      "request-to-observed-message"
+    ],
+    "avgMs": 2401.05,
+    "p50Ms": 2217,
+    "p95Ms": 3290,
+    "maxMs": 3291
+  },
+  "resources": {
+    "measurement": {
+      "kind": "process-max-rss",
+      "scope": "qa-command",
+      "command": "pnpm openclaw qa slack"
+    },
+    "maxRssKbSamples": [
+      1656720,
+      1680320,
+      1667544,
+      1713696,
+      1728880,
+      1729256,
+      1704932,
+      1707348,
+      1731712,
+      1702948,
+      1731156,
+      1780636,
+      1680092,
+      1716500,
+      1784760,
+      1741880,
+      1705660,
+      1713272,
+      1809104,
+      1721960
+    ],
+    "elapsedSecondsSamples": [
+      24.48,
+      22.87,
+      23.02,
+      25.06,
+      23.05,
+      24.61,
+      22.62,
+      23.63,
+      22.23,
+      23.33,
+      24.19,
+      27.45,
+      23.04,
+      23.14,
+      23.33,
+      23.91,
+      25.02,
+      24.83,
+      25.98,
+      25.23
+    ],
+    "maxRssKb": {
+      "avg": 1720418.8,
+      "p50": 1713696,
+      "p95": 1784760,
+      "max": 1809104
+    },
+    "elapsedSeconds": {
+      "avg": 24.051000000000002,
+      "p50": 23.63,
+      "p95": 25.98,
+      "max": 27.45
+    }
+  },
+  "samples": [
+    {
+      "index": 1,
+      "status": "pass",
+      "attempts": 1,
+      "rttMs": 2202,
+      "rttSource": "request-to-observed-message",
+      "rttMeasurement": {
+        "finalMatchedReplyRttMs": 2202,
+        "requestStartedAt": "2026-12-08T00:59:15.264Z",
+        "responseObservedAt": "2026-12-08T00:59:17.466Z",
+        "source": "request-to-observed-message"
+      },
+      "maxRssKb": 1656720,
+      "elapsedSeconds": 24.48
+    },
+    {
+      "index": 2,
+      "status": "pass",
+      "attempts": 1,
+      "rttMs": 2232,
+      "rttSource": "request-to-observed-message",
+      "rttMeasurement": {
+        "finalMatchedReplyRttMs": 2232,
+        "requestStartedAt": "2026-12-08T00:59:38.178Z",
+        "responseObservedAt": "2026-12-08T00:59:40.410Z",
+        "source": "request-to-observed-message"
+      },
+      "maxRssKb": 1680320,
+      "elapsedSeconds": 22.87
+    },
+    {
+      "index": 3,
+      "status": "pass",
+      "attempts": 1,
+      "rttMs": 2264,
+      "rttSource": "request-to-observed-message",
+      "rttMeasurement": {
+        "finalMatchedReplyRttMs": 2264,
+        "requestStartedAt": "2026-12-08T01:00:01.186Z",
+        "responseObservedAt": "2026-12-08T01:00:03.450Z",
+        "source": "request-to-observed-message"
+      },
+      "maxRssKb": 1667544,
+      "elapsedSeconds": 23.02
+    },
+    {
+      "index": 4,
+      "status": "pass",
+      "attempts": 1,
+      "rttMs": 3291,
+      "rttSource": "request-to-observed-message",
+      "rttMeasurement": {
+        "finalMatchedReplyRttMs": 3291,
+        "requestStartedAt": "2026-12-08T01:00:25.121Z",
+        "responseObservedAt": "2026-12-08T01:00:28.412Z",
+        "source": "request-to-observed-message"
+      },
+      "maxRssKb": 1713696,
+      "elapsedSeconds": 25.06
+    },
+    {
+      "index": 5,
+      "status": "pass",
+      "attempts": 1,
+      "rttMs": 2233,
+      "rttSource": "request-to-observed-message",
+      "rttMeasurement": {
+        "finalMatchedReplyRttMs": 2233,
+        "requestStartedAt": "2026-12-08T01:00:49.416Z",
+        "responseObservedAt": "2026-12-08T01:00:51.649Z",
+        "source": "request-to-observed-message"
+      },
+      "maxRssKb": 1728880,
+      "elapsedSeconds": 23.05
+    },
+    {
+      "index": 6,
+      "status": "pass",
+      "attempts": 1,
+      "rttMs": 2795,
+      "rttSource": "request-to-observed-message",
+      "rttMeasurement": {
+        "finalMatchedReplyRttMs": 2795,
+        "requestStartedAt": "2026-12-08T01:01:13.415Z",
+        "responseObservedAt": "2026-12-08T01:01:16.210Z",
+        "source": "request-to-observed-message"
+      },
+      "maxRssKb": 1729256,
+      "elapsedSeconds": 24.61
+    },
+    {
+      "index": 7,
+      "status": "pass",
+      "attempts": 1,
+      "rttMs": 2244,
+      "rttSource": "request-to-observed-message",
+      "rttMeasurement": {
+        "finalMatchedReplyRttMs": 2244,
+        "requestStartedAt": "2026-12-08T01:01:36.576Z",
+        "responseObservedAt": "2026-12-08T01:01:38.820Z",
+        "source": "request-to-observed-message"
+      },
+      "maxRssKb": 1704932,
+      "elapsedSeconds": 22.62
+    },
+    {
+      "index": 8,
+      "status": "pass",
+      "attempts": 1,
+      "rttMs": 2207,
+      "rttSource": "request-to-observed-message",
+      "rttMeasurement": {
+        "finalMatchedReplyRttMs": 2207,
+        "requestStartedAt": "2026-12-08T01:02:00.439Z",
+        "responseObservedAt": "2026-12-08T01:02:02.646Z",
+        "source": "request-to-observed-message"
+      },
+      "maxRssKb": 1707348,
+      "elapsedSeconds": 23.63
+    },
+    {
+      "index": 9,
+      "status": "pass",
+      "attempts": 1,
+      "rttMs": 2206,
+      "rttSource": "request-to-observed-message",
+      "rttMeasurement": {
+        "finalMatchedReplyRttMs": 2206,
+        "requestStartedAt": "2026-12-08T01:02:22.625Z",
+        "responseObservedAt": "2026-12-08T01:02:24.831Z",
+        "source": "request-to-observed-message"
+      },
+      "maxRssKb": 1731712,
+      "elapsedSeconds": 22.23
+    },
+    {
+      "index": 10,
+      "status": "pass",
+      "attempts": 1,
+      "rttMs": 2217,
+      "rttSource": "request-to-observed-message",
+      "rttMeasurement": {
+        "finalMatchedReplyRttMs": 2217,
+        "requestStartedAt": "2026-12-08T01:02:46.023Z",
+        "responseObservedAt": "2026-12-08T01:02:48.240Z",
+        "source": "request-to-observed-message"
+      },
+      "maxRssKb": 1702948,
+      "elapsedSeconds": 23.33
+    },
+    {
+      "index": 11,
+      "status": "pass",
+      "attempts": 1,
+      "rttMs": 3144,
+      "rttSource": "request-to-observed-message",
+      "rttMeasurement": {
+        "finalMatchedReplyRttMs": 3144,
+        "requestStartedAt": "2026-12-08T01:03:09.363Z",
+        "responseObservedAt": "2026-12-08T01:03:12.507Z",
+        "source": "request-to-observed-message"
+      },
+      "maxRssKb": 1731156,
+      "elapsedSeconds": 24.19
+    },
+    {
+      "index": 12,
+      "status": "pass",
+      "attempts": 1,
+      "rttMs": 3290,
+      "rttSource": "request-to-observed-message",
+      "rttMeasurement": {
+        "finalMatchedReplyRttMs": 3290,
+        "requestStartedAt": "2026-12-08T01:03:36.391Z",
+        "responseObservedAt": "2026-12-08T01:03:39.681Z",
+        "source": "request-to-observed-message"
+      },
+      "maxRssKb": 1780636,
+      "elapsedSeconds": 27.45
+    },
+    {
+      "index": 13,
+      "status": "pass",
+      "attempts": 1,
+      "rttMs": 2211,
+      "rttSource": "request-to-observed-message",
+      "rttMeasurement": {
+        "finalMatchedReplyRttMs": 2211,
+        "requestStartedAt": "2026-12-08T01:04:00.761Z",
+        "responseObservedAt": "2026-12-08T01:04:02.972Z",
+        "source": "request-to-observed-message"
+      },
+      "maxRssKb": 1680092,
+      "elapsedSeconds": 23.04
+    },
+    {
+      "index": 14,
+      "status": "pass",
+      "attempts": 1,
+      "rttMs": 2201,
+      "rttSource": "request-to-observed-message",
+      "rttMeasurement": {
+        "finalMatchedReplyRttMs": 2201,
+        "requestStartedAt": "2026-12-08T01:04:24.011Z",
+        "responseObservedAt": "2026-12-08T01:04:26.212Z",
+        "source": "request-to-observed-message"
+      },
+      "maxRssKb": 1716500,
+      "elapsedSeconds": 23.14
+    },
+    {
+      "index": 15,
+      "status": "pass",
+      "attempts": 1,
+      "rttMs": 2210,
+      "rttSource": "request-to-observed-message",
+      "rttMeasurement": {
+        "finalMatchedReplyRttMs": 2210,
+        "requestStartedAt": "2026-12-08T01:04:47.186Z",
+        "responseObservedAt": "2026-12-08T01:04:49.396Z",
+        "source": "request-to-observed-message"
+      },
+      "maxRssKb": 1784760,
+      "elapsedSeconds": 23.33
+    },
+    {
+      "index": 16,
+      "status": "pass",
+      "attempts": 1,
+      "rttMs": 2229,
+      "rttSource": "request-to-observed-message",
+      "rttMeasurement": {
+        "finalMatchedReplyRttMs": 2229,
+        "requestStartedAt": "2026-12-08T01:05:11.256Z",
+        "responseObservedAt": "2026-12-08T01:05:13.485Z",
+        "source": "request-to-observed-message"
+      },
+      "maxRssKb": 1741880,
+      "elapsedSeconds": 23.91
+    },
+    {
+      "index": 17,
+      "status": "pass",
+      "attempts": 1,
+      "rttMs": 2214,
+      "rttSource": "request-to-observed-message",
+      "rttMeasurement": {
+        "finalMatchedReplyRttMs": 2214,
+        "requestStartedAt": "2026-12-08T01:05:36.143Z",
+        "responseObservedAt": "2026-12-08T01:05:38.357Z",
+        "source": "request-to-observed-message"
+      },
+      "maxRssKb": 1705660,
+      "elapsedSeconds": 25.02
+    },
+    {
+      "index": 18,
+      "status": "pass",
+      "attempts": 1,
+      "rttMs": 2198,
+      "rttSource": "request-to-observed-message",
+      "rttMeasurement": {
+        "finalMatchedReplyRttMs": 2198,
+        "requestStartedAt": "2026-12-08T01:06:01.145Z",
+        "responseObservedAt": "2026-12-08T01:06:03.343Z",
+        "source": "request-to-observed-message"
+      },
+      "maxRssKb": 1713272,
+      "elapsedSeconds": 24.83
+    },
+    {
+      "index": 19,
+      "status": "pass",
+      "attempts": 1,
+      "rttMs": 2221,
+      "rttSource": "request-to-observed-message",
+      "rttMeasurement": {
+        "finalMatchedReplyRttMs": 2221,
+        "requestStartedAt": "2026-12-08T01:06:27.073Z",
+        "responseObservedAt": "2026-12-08T01:06:29.294Z",
+        "source": "request-to-observed-message"
+      },
+      "maxRssKb": 1809104,
+      "elapsedSeconds": 25.98
+    },
+    {
+      "index": 20,
+      "status": "pass",
+      "attempts": 1,
+      "rttMs": 2212,
+      "rttSource": "request-to-observed-message",
+      "rttMeasurement": {
+        "finalMatchedReplyRttMs": 2212,
+        "requestStartedAt": "2026-12-08T01:06:52.371Z",
+        "responseObservedAt": "2026-12-08T01:06:54.583Z",
+        "source": "request-to-observed-message"
+      },
+      "maxRssKb": 1721960,
+      "elapsedSeconds": 25.23
+    }
+  ],
+  "artifacts": {
+    "resultPath": "runs/slack/2026-12-08T005857895Z-openclaw_main-slack-slack-canary-rtt/result.json"
+  }
+}
