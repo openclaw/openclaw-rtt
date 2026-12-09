@@ -659,8 +659,8 @@ Discord release runs use the OpenClaw Discord QA harness with `mock-openai`, sce
 | `2026.11.13` | - | - | `5,195MB` | `5,262MB` | timeout |
 | `2026.11.12` | - | - | `5,205MB` | `5,241MB` | timeout |
 | `2026.11.11` | - | - | `5,217MB` | `5,265MB` | timeout |
-| `2026.11.10` | - | - | `5,199MB` | `5,240MB` | timeout |
-| `2026.11.10-beta.3` | - | - | `5,209MB` | `5,288MB` | timeout |
+| `2026.11.10` | - | - | `5,223MB` | `5,313MB` | timeout |
+| `2026.11.10-beta.3` | - | - | `5,233MB` | `5,299MB` | timeout |
 | `2026.11.10-beta.2` | - | - | `5,284MB` | `5,345MB` | timeout |
 | `2026.11.10-beta.1` | - | - | `5,209MB` | `5,275MB` | timeout |
 | `2026.11.9` | - | - | `5,202MB` | `5,259MB` | timeout |
