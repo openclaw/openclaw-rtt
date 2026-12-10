@@ -40,7 +40,7 @@ Latest imported channel run: `2026-12-10T01:24:39.051Z` · latest `2026.12.6` / 
 | Channel | RTT p50 | RTT p95 | RSS p50 | RSS p95 | Status |
 |---|---:|---:|---:|---:|---|
 | Telegram | `1,999ms` | `2,006ms` | `92MB` | `92MB` | ok |
-| Discord | `4,059ms` | `4,561ms` | `1,875MB` | `1,895MB` | ok |
+| Discord | `3,958ms` | `4,193ms` | `1,881MB` | `1,907MB` | ok |
 | Slack | `2,207ms` | `3,286ms` | `1,700MB` | `1,752MB` | ok |
 | WhatsApp | `3,143ms` | `3,638ms` | `1,049MB` | `1,055MB` | stale: latest failed; showing last pass (failed: QA command exited with status 1 after producing a missing summary.) |
 
