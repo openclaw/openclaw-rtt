@@ -54,12 +54,12 @@ RPC and Control UI rows use the same normalized RTT shape as channel rows, but t
 
 <!-- surface-latest:start -->
 
-Latest imported surface run: `2026-12-12T12:42:13.157Z` · latest `2026.12.10` / `2f0fd3ade9`
+Latest imported surface run: `2026-12-12T18:39:39.953Z` · latest `2026.12.10` / `37d9b112a8`
 
 | Surface | RTT p50 | RTT p95 | RSS p50 | RSS p95 | Status |
 |---|---:|---:|---:|---:|---|
-| RPC | `0ms` | `1ms` | `95MB` | `117MB` | ok: gateway RPC |
-| Control UI | `255ms` | `292ms` | `601MB` | `1,706MB` | ok: browser/Gateway |
+| RPC | `0ms` | `1ms` | `95MB` | `115MB` | ok: gateway RPC |
+| Control UI | `250ms` | `269ms` | `604MB` | `1,692MB` | ok: browser/Gateway |
 
 <!-- surface-latest:end -->
 
