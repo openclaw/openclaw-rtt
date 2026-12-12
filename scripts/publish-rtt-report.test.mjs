@@ -75,6 +75,10 @@ async function fixture(t, scenario = "success") {
   const state = path.join(root, "state.json");
   await fs.mkdir(checkout);
   await fs.mkdir(bin);
+  // Exercise temporary roots beneath an ESM package, as used by Crabbox.
+  await fs.writeFile(path.join(root, "package.json"), '{"type":"module"}\n');
+  // The fake executable uses require regardless of its temporary parent scope.
+  await fs.writeFile(path.join(bin, "package.json"), '{"type":"commonjs"}\n');
   await fs.writeFile(path.join(bin, "gh"), FAKE_GH, { mode: 0o755 });
   await fs.writeFile(state, JSON.stringify({ scenario }));
   const env = {
