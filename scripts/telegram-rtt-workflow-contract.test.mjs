@@ -20,7 +20,7 @@ const RTT_SELECTION = "OPENCLAW_NPM_TELEGRAM_RTT_CHECKS=telegram-reply-chain-exa
 const IMPORT_SCENARIO = "--scenario telegram-reply-chain-exact-marker";
 const CONVEX_SOURCE = "OPENCLAW_QA_CREDENTIAL_SOURCE: convex";
 const CONVEX_ROLE = "OPENCLAW_QA_CREDENTIAL_ROLE: ci";
-const PNPM_VERSION = 'PNPM_VERSION: "12.27.0"';
+const PNPM_VERSION = 'PNPM_VERSION: "12.29.0"';
 
 function countOccurrences(contents, value) {
   return contents.split(value).length - 1;
