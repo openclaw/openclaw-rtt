@@ -92,7 +92,7 @@ Latest imported release coverage run: `2026-12-14T10:18:36.711Z`
 | `2026.12.5` | `895ms` | `2,000ms` | - | fail | fail | `6ms` | `214ms` |
 | `2026.12.4` | `900ms` | `1,998ms` | - | fail | fail | `1ms` | `192ms` |
 | `2026.12.3` | `902ms` | `2,002ms` | - | fail | fail | `5ms` | `183ms` |
-| `2026.12.2` | `899ms` | `2,000ms` | - | fail | fail | `7ms` | `194ms` |
+| `2026.12.2` | `899ms` | `2,000ms` | timeout | fail | fail | `7ms` | `194ms` |
 | `2026.12.1` | `901ms` | `2,003ms` | timeout | fail | fail | `6ms` | `190ms` |
 | `2026.12.1-beta.4` | `892ms` | `1,999ms` | timeout | fail | fail | `5ms` | `227ms` |
 | `2026.12.1-beta.3` | `886ms` | `2,001ms` | timeout | fail | fail | `1ms` | `270ms` |
@@ -689,7 +689,7 @@ Discord release runs use the OpenClaw Discord QA harness with `mock-openai`, sce
 | `2026.12.5` | - | - | - | - | missing: no imported run |
 | `2026.12.4` | - | - | - | - | missing: no imported run |
 | `2026.12.3` | - | - | - | - | missing: no imported run |
-| `2026.12.2` | - | - | - | - | missing: no imported run |
+| `2026.12.2` | - | - | `5,218MB` | `5,289MB` | timeout |
 | `2026.12.1` | - | - | `5,198MB` | `5,253MB` | timeout |
 | `2026.12.1-beta.4` | - | - | `5,250MB` | `5,301MB` | timeout |
 | `2026.12.1-beta.3` | - | - | `5,216MB` | `5,277MB` | timeout |
