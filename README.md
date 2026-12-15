@@ -71,11 +71,11 @@ Use this as release coverage and regression signal, not a channel speed ranking.
 
 <!-- release-coverage:start -->
 
-Latest imported release coverage run: `2026-12-15T09:44:00.881Z`
+Latest imported release coverage run: `2026-12-15T12:34:52.850Z`
 
 | Version | p50 σ | Telegram | Discord | Slack | WhatsApp | RPC | Control UI |
 |---|---:|---:|---:|---:|---:|---:|---:|
-| `2026.12.12` | n/a | - | - | fail | fail | - | - |
+| `2026.12.12` | n/a | `1,998ms` | - | fail | fail | - | - |
 | `2026.12.12-beta.3` | `898ms` | `1,999ms` | - | fail | fail | `1ms` | `204ms` |
 | `2026.12.12-beta.2` | `897ms` | `2,002ms` | - | fail | fail | `1ms` | `216ms` |
 | `2026.12.12-beta.1` | `1,157ms` | `1,998ms` | `2,780ms` | fail | fail | `1ms` | `305ms` |
@@ -475,7 +475,7 @@ The system under test is the published package running its own Telegram bot. The
 
 | npm version | RTT p50 | RTT p95 | RSS p50 | RSS p95 | Status |
 |---|---:|---:|---:|---:|---|
-| `2026.12.12` | - | - | - | - | missing: no imported run |
+| `2026.12.12` | `1,998ms` | `2,298ms` | `91MB` | `91MB` | ok |
 | `2026.12.12-beta.3` | `1,999ms` | `2,012ms` | `90MB` | `90MB` | ok |
 | `2026.12.12-beta.2` | `2,002ms` | `2,006ms` | `91MB` | `91MB` | ok |
 | `2026.12.12-beta.1` | `1,998ms` | `2,010ms` | `92MB` | `92MB` | ok |
