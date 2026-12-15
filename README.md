@@ -71,11 +71,11 @@ Use this as release coverage and regression signal, not a channel speed ranking.
 
 <!-- release-coverage:start -->
 
-Latest imported release coverage run: `2026-12-15T13:07:41.368Z`
+Latest imported release coverage run: `2026-12-15T15:45:39.543Z`
 
 | Version | p50 σ | Telegram | Discord | Slack | WhatsApp | RPC | Control UI |
 |---|---:|---:|---:|---:|---:|---:|---:|
-| `2026.12.15-beta.1` | `126ms` | - | - | - | - | `1ms` | `253ms` |
+| `2026.12.15-beta.1` | `126ms` | - | - | fail | fail | `1ms` | `253ms` |
 | `2026.12.12` | `883ms` | `1,998ms` | - | fail | fail | `1ms` | `282ms` |
 | `2026.12.12-beta.3` | `898ms` | `1,999ms` | - | fail | fail | `1ms` | `204ms` |
 | `2026.12.12-beta.2` | `897ms` | `2,002ms` | - | fail | fail | `1ms` | `216ms` |
@@ -880,7 +880,7 @@ Slack release runs use the OpenClaw Slack QA harness with `mock-openai`, scenari
 
 | npm version | RTT p50 | RTT p95 | RSS p50 | RSS p95 | Status |
 |---|---:|---:|---:|---:|---|
-| `2026.12.15-beta.1` | - | - | - | - | missing: no imported run |
+| `2026.12.15-beta.1` | - | - | `5,540MB` | `5,540MB` | failed |
 | `2026.12.12` | - | - | `5,540MB` | `5,540MB` | failed |
 | `2026.12.12-beta.3` | - | - | `5,673MB` | `5,673MB` | failed |
 | `2026.12.12-beta.2` | - | - | `5,444MB` | `5,444MB` | failed |
@@ -1079,7 +1079,7 @@ WhatsApp release runs use the OpenClaw WhatsApp QA harness with `mock-openai`, s
 
 | npm version | RTT p50 | RTT p95 | RSS p50 | RSS p95 | Status |
 |---|---:|---:|---:|---:|---|
-| `2026.12.15-beta.1` | - | - | - | - | missing: no imported run |
+| `2026.12.15-beta.1` | - | - | `5,439MB` | `5,439MB` | failed: QA command exited with status 1 after producing a missing summary. |
 | `2026.12.12` | - | - | `5,606MB` | `5,606MB` | failed: QA command exited with status 1 after producing a missing summary. |
 | `2026.12.12-beta.3` | - | - | `5,548MB` | `5,548MB` | failed: QA command exited with status 1 after producing a missing summary. |
 | `2026.12.12-beta.2` | - | - | `5,598MB` | `5,598MB` | failed: QA command exited with status 1 after producing a missing summary. |
