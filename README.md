@@ -71,11 +71,11 @@ Use this as release coverage and regression signal, not a channel speed ranking.
 
 <!-- release-coverage:start -->
 
-Latest imported release coverage run: `2026-12-16T06:49:37.367Z`
+Latest imported release coverage run: `2026-12-16T09:37:37.249Z`
 
 | Version | p50 σ | Telegram | Discord | Slack | WhatsApp | RPC | Control UI |
 |---|---:|---:|---:|---:|---:|---:|---:|
-| `2026.12.15-beta.2` | `894ms` | `2,000ms` | - | - | - | `0ms` | `226ms` |
+| `2026.12.15-beta.2` | `894ms` | `2,000ms` | - | fail | fail | `0ms` | `226ms` |
 | `2026.12.15-beta.1` | `889ms` | `2,000ms` | - | fail | fail | `1ms` | `253ms` |
 | `2026.12.12` | `883ms` | `1,998ms` | - | fail | fail | `1ms` | `282ms` |
 | `2026.12.12-beta.3` | `898ms` | `1,999ms` | - | fail | fail | `1ms` | `204ms` |
@@ -884,7 +884,7 @@ Slack release runs use the OpenClaw Slack QA harness with `mock-openai`, scenari
 
 | npm version | RTT p50 | RTT p95 | RSS p50 | RSS p95 | Status |
 |---|---:|---:|---:|---:|---|
-| `2026.12.15-beta.2` | - | - | - | - | missing: no imported run |
+| `2026.12.15-beta.2` | - | - | `5,470MB` | `5,470MB` | failed |
 | `2026.12.15-beta.1` | - | - | `5,540MB` | `5,540MB` | failed |
 | `2026.12.12` | - | - | `5,540MB` | `5,540MB` | failed |
 | `2026.12.12-beta.3` | - | - | `5,673MB` | `5,673MB` | failed |
@@ -1084,7 +1084,7 @@ WhatsApp release runs use the OpenClaw WhatsApp QA harness with `mock-openai`, s
 
 | npm version | RTT p50 | RTT p95 | RSS p50 | RSS p95 | Status |
 |---|---:|---:|---:|---:|---|
-| `2026.12.15-beta.2` | - | - | - | - | missing: no imported run |
+| `2026.12.15-beta.2` | - | - | `5,510MB` | `5,510MB` | failed: QA command exited with status 1 after producing a missing summary. |
 | `2026.12.15-beta.1` | - | - | `5,439MB` | `5,439MB` | failed: QA command exited with status 1 after producing a missing summary. |
 | `2026.12.12` | - | - | `5,606MB` | `5,606MB` | failed: QA command exited with status 1 after producing a missing summary. |
 | `2026.12.12-beta.3` | - | - | `5,548MB` | `5,548MB` | failed: QA command exited with status 1 after producing a missing summary. |
