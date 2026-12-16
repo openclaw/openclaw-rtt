@@ -71,13 +71,13 @@ Use this as release coverage and regression signal, not a channel speed ranking.
 
 <!-- release-coverage:start -->
 
-Latest imported release coverage run: `2026-12-16T12:47:08.651Z`
+Latest imported release coverage run: `2026-12-16T15:44:16.406Z`
 
 | Version | p50 σ | Telegram | Discord | Slack | WhatsApp | RPC | Control UI |
 |---|---:|---:|---:|---:|---:|---:|---:|
 | `2026.12.15-beta.2` | `894ms` | `2,000ms` | - | fail | fail | `0ms` | `226ms` |
 | `2026.12.15-beta.1` | `889ms` | `2,000ms` | - | fail | fail | `1ms` | `253ms` |
-| `2026.12.13` | `887ms` | `1,999ms` | - | - | - | `1ms` | `261ms` |
+| `2026.12.13` | `887ms` | `1,999ms` | - | fail | fail | `1ms` | `261ms` |
 | `2026.12.12` | `883ms` | `1,998ms` | - | fail | fail | `1ms` | `282ms` |
 | `2026.12.12-beta.3` | `898ms` | `1,999ms` | - | fail | fail | `1ms` | `204ms` |
 | `2026.12.12-beta.2` | `897ms` | `2,002ms` | - | fail | fail | `1ms` | `216ms` |
@@ -890,7 +890,7 @@ Slack release runs use the OpenClaw Slack QA harness with `mock-openai`, scenari
 |---|---:|---:|---:|---:|---|
 | `2026.12.15-beta.2` | - | - | `5,470MB` | `5,470MB` | failed |
 | `2026.12.15-beta.1` | - | - | `5,540MB` | `5,540MB` | failed |
-| `2026.12.13` | - | - | - | - | missing: no imported run |
+| `2026.12.13` | - | - | `5,430MB` | `5,430MB` | failed |
 | `2026.12.12` | - | - | `5,540MB` | `5,540MB` | failed |
 | `2026.12.12-beta.3` | - | - | `5,673MB` | `5,673MB` | failed |
 | `2026.12.12-beta.2` | - | - | `5,444MB` | `5,444MB` | failed |
@@ -1091,7 +1091,7 @@ WhatsApp release runs use the OpenClaw WhatsApp QA harness with `mock-openai`, s
 |---|---:|---:|---:|---:|---|
 | `2026.12.15-beta.2` | - | - | `5,510MB` | `5,510MB` | failed: QA command exited with status 1 after producing a missing summary. |
 | `2026.12.15-beta.1` | - | - | `5,439MB` | `5,439MB` | failed: QA command exited with status 1 after producing a missing summary. |
-| `2026.12.13` | - | - | - | - | missing: no imported run |
+| `2026.12.13` | - | - | `5,476MB` | `5,476MB` | failed: QA command exited with status 1 after producing a missing summary. |
 | `2026.12.12` | - | - | `5,606MB` | `5,606MB` | failed: QA command exited with status 1 after producing a missing summary. |
 | `2026.12.12-beta.3` | - | - | `5,548MB` | `5,548MB` | failed: QA command exited with status 1 after producing a missing summary. |
 | `2026.12.12-beta.2` | - | - | `5,598MB` | `5,598MB` | failed: QA command exited with status 1 after producing a missing summary. |
