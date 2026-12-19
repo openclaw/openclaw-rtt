@@ -2,6 +2,8 @@
 
 ## Unreleased
 
+- Give routine dependency updates a seven-day Dependabot cooldown.
+
 - Refresh CI and RTT collection to Node 24.24.0/26.15.0 and pnpm 11.29.1/12.29.0, keeping the existing runtime major versions.
 
 - Refresh Node within the existing 24/26 runtime lines and pnpm within the existing 11/12 major versions for CI, hydration, and RTT collection.
