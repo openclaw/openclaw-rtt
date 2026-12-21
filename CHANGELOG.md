@@ -2,6 +2,8 @@
 
 ## Unreleased
 
+- Check the syntax of every script in CI and `npm run check`, and align Crabbox with the measurement jobs on pnpm 12.29.0.
+
 - Prevent scheduled imports timing out as report branches accumulate by checking merged reports in batches.
 
 - Give routine dependency updates a seven-day Dependabot cooldown.
