@@ -32,9 +32,14 @@ if (endpoint.includes('/git/matching-refs/')) {
   }
   response = {object:{sha:main()}};
 } else if (endpoint.includes('?state=')) {
-  const branch = endpoint.split('&head=openclaw:')[1].split('&')[0];
-  const mergedHead = state.mergedHeads?.[branch];
-  response = [[...(mergedHead ? [{head:{ref:branch, sha:mergedHead, repo:{full_name:'openclaw/openclaw-rtt'}}, merged_at:'2026-01-01T00:00:00Z'}] : state.pr ? [state.pr] : [])]];
+  const query = new URLSearchParams(endpoint.split('?')[1]);
+  const branch = query.get('head');
+  const size = Number(query.get('per_page'));
+  const start = (Number(query.get('page') || 1) - 1) * size;
+  const pulls = [...(state.pulls || []), ...(state.pr ? [state.pr] : [])]
+    .filter(pr => !branch || branch === 'openclaw:' + pr.head.ref);
+  state.pullReads = (state.pullReads || 0) + 1;
+  response = pulls.slice(start, start + size);
 } else if (endpoint.endsWith('/merge')) {
   if (field('sha') !== state.pr.head.sha || field('merge_method') !== 'squash') throw Error('unbound merge');
   if (state.scenario === 'refused') response = {merged:false};
@@ -75,9 +80,7 @@ async function fixture(t, scenario = "success") {
   const state = path.join(root, "state.json");
   await fs.mkdir(checkout);
   await fs.mkdir(bin);
-  // Exercise temporary roots beneath an ESM package, as used by Crabbox.
   await fs.writeFile(path.join(root, "package.json"), '{"type":"module"}\n');
-  // The fake executable uses require regardless of its temporary parent scope.
   await fs.writeFile(path.join(bin, "package.json"), '{"type":"commonjs"}\n');
   await fs.writeFile(path.join(bin, "gh"), FAKE_GH, { mode: 0o755 });
   await fs.writeFile(state, JSON.stringify({ scenario }));
@@ -86,8 +89,6 @@ async function fixture(t, scenario = "success") {
     PATH: `${bin}${path.delimiter}${process.env.PATH}`,
     FIXTURE_STATE: state,
     FIXTURE_REMOTE: remote,
-    // CI's relative cache path would create untracked files inside the Git
-    // fixture. Keep caching enabled under the fixture's disposable outer root.
     NODE_COMPILE_CACHE: path.join(root, "node-compile-cache"),
     GITHUB_REPOSITORY: "openclaw/openclaw-rtt",
     GITHUB_REF: "refs/heads/main",
@@ -169,16 +170,36 @@ test("normal squash publishes the complete report and verifies the real merged t
   assert.throws(() => f.git("merge-base", "--is-ancestor", pr.head.sha, pr.merge_commit_sha));
 });
 
-test("verified merged report branches do not cap future imports", async (t) => {
+test("retained reports need one lookup per pull request page, not one per branch", async (t) => {
   const f = await fixture(t);
   const branches = Array.from({ length: 101 }, (_, index) => `automation/rtt-reports/old-${index}`);
   const state = JSON.parse(await fs.readFile(f.state, "utf8"));
-  state.mergedHeads = Object.fromEntries(branches.map((branch) => [branch, f.base]));
+  state.pulls = branches.map((ref) => ({
+    head: { ref, sha: f.base, repo: { full_name: "openclaw/openclaw-rtt" } },
+    merged_at: "2026-01-01T00:00:00Z",
+  }));
   await fs.writeFile(f.state, JSON.stringify(state));
   f.git("push", "--quiet", "origin", ...branches.map((branch) => `${f.base}:refs/heads/${branch}`));
   const run = f.run("prepare");
   assert.equal(run.status, 0, run.stderr);
+  assert.equal(JSON.parse(await fs.readFile(f.state, "utf8")).pullReads, 2);
   assert.equal(f.git("rev-parse", "HEAD"), f.base);
+});
+
+test("a fork, different branch or older head cannot release a retained report", async (t) => {
+  const f = await fixture(t);
+  const ref = "automation/rtt-reports/held";
+  f.git("push", "--quiet", "origin", `${f.base}:refs/heads/${ref}`);
+  const head = { ref, sha: f.base, repo: { full_name: "openclaw/openclaw-rtt" } };
+  const pulls = [
+    { ...head, repo: { full_name: "fork/openclaw-rtt" } },
+    { ...head, ref: "automation/rtt-reports/other" },
+    { ...head, sha: "a".repeat(40) },
+  ].map((head) => ({ head, merged_at: "2026-01-01T00:00:00Z" }));
+  await fs.writeFile(f.state, JSON.stringify({ pulls }));
+  const run = f.run("prepare");
+  assert.notEqual(run.status, 0);
+  assert.match(run.stderr, /Finish retained RTT report.*\/held/u);
 });
 
 for (const scenario of ["base-race", "head-drift", "refused", "false-receipt", "wrong-tree"]) {
