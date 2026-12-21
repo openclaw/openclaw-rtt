@@ -1,11 +1,11 @@
 import assert from "node:assert/strict";
 import { execFile } from "node:child_process";
 import fs from "node:fs/promises";
-import os from "node:os";
 import path from "node:path";
 import { fileURLToPath } from "node:url";
 import { promisify } from "node:util";
 import test from "node:test";
+import { makeWorkspace } from "./test-workspace.mjs";
 
 const execFileAsync = promisify(execFile);
 const SCRIPT_DIR = path.dirname(fileURLToPath(import.meta.url));
@@ -17,12 +17,6 @@ const RUN = {
   durationMs: 2000,
   status: "pass",
 };
-
-async function makeWorkspace(t) {
-  const workspace = await fs.mkdtemp(path.join(os.tmpdir(), "openclaw-rtt-tsv-test-"));
-  t.after(() => fs.rm(workspace, { recursive: true, force: true }));
-  return workspace;
-}
 
 async function readRow(workspace, family, target) {
   return JSON.parse((await fs.readFile(
@@ -39,9 +33,8 @@ const importers = [
 for (const [endingName, ending] of [["LF", "\n"], ["CRLF", "\r\n"]]) {
   for (const importer of importers) {
     for (const fullColumns of [false, true]) {
-      test(`${importer.script} reads ${endingName} TSV with ${fullColumns ? "all columns" : "one column"}`, async (t) => {
-        const workspace = await makeWorkspace(t);
-        // Spaces are part of the filenames, not whitespace to trim from TSV fields.
+      test(`${importer.script} reads ${endingName} TSV with ${fullColumns ? "all columns" : "one column"}`, async () => {
+        const workspace = await makeWorkspace();
         const summaryPath = " summary.json ";
         const metricsPath = " metrics.env ";
         const sidecarPath = " sidecar.json ";
@@ -85,8 +78,8 @@ for (const [endingName, ending] of [["LF", "\n"], ["CRLF", "\r\n"]]) {
     }
   }
 
-  test(`RSS backfill reads ${endingName} sample paths without changing RTT`, async (t) => {
-    const workspace = await makeWorkspace(t);
+  test(`RSS backfill reads ${endingName} sample paths without changing RTT`, async () => {
+    const workspace = await makeWorkspace();
     const resultPath = path.join(workspace, "runs/discord", RUN.id, "result.json");
     const dataPath = path.join(workspace, "data/channels/discord", `${VERSION}.jsonl`);
     const row = {

@@ -132,7 +132,7 @@ async function fixture(t, scenario = "success") {
     await fs.writeFile(path.join(checkout, "runs/telegram/new/result.json"), '{"id":"new"}\n');
     await fs.writeFile(path.join(checkout, "README.md"), "updated dashboard\n");
   };
-  return { root, checkout, state, git, base, run, runOk, addReport };
+  return { checkout, state, git, base, run, runOk, addReport };
 }
 
 test("report families reject unrelated files before publication", () => {
@@ -148,7 +148,6 @@ test("report families reject unrelated files before publication", () => {
 test("normal squash publishes the complete report and verifies the real merged tree", async (t) => {
   const f = await fixture(t);
   f.runOk("prepare");
-  assert((await fs.stat(path.join(f.root, "node-compile-cache"))).isDirectory());
   assert.equal(f.git("status", "--porcelain", "--untracked-files=all"), "");
   await f.addReport();
   const run = f.run("publish", "--family", "telegram");

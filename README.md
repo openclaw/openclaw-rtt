@@ -2,23 +2,15 @@
 
 ![OpenClaw RTT banner](docs/assets/readme-banner.jpg)
 
-**Channel round-trip timing data for OpenClaw.** This repo stores normalized QA results and publishes the dashboard below; the harness itself lives in `openclaw/openclaw`.
-
-Automated imports publish measurements and dashboard updates through pull requests, then verify the squash merge before reporting success. Report jobs share one writer queue; RSS backfills publish each completed version separately. If a workflow reports a retained branch or PR, resolve that report before rerunning from `main`: later imports hold rather than overwrite its measurements.
-
-Each row measures how long a real channel takes to receive an OpenClaw agent reply after the test driver sends a controlled message. So yes: a Discord row is the agent-turn reply time observed back in Discord; Telegram, Slack, WhatsApp, and future channels measure the same loop in their own channel/scenario.
-
-RTT covers the whole observed path, not just model time:
+The [OpenClaw QA harness](https://github.com/openclaw/openclaw) sends a controlled message and times how long the reply takes to appear in the channel. This repository stores those measurements and generates the dashboards below.
 
 ```text
-channel test driver -> OpenClaw channel transport -> gateway/agent turn -> outbound channel send -> reply observed by driver
+test driver → channel → OpenClaw gateway and agent → channel → observed reply
 ```
 
-That path can include channel API latency, polling/webhook timing, gateway routing, provider turn time, outbound send, and driver observation delay. `p50` is the median successful sample; `p95` is the tail sample. RSS appears when the importing workflow collected process resource metrics around the sampled command; older release rows stay blank until an RSS backfill run updates only the resource fields.
+RTT includes API latency, polling, routing and the agent turn. `p50` and `p95` are the median and 95th percentile of successful samples. RSS measures peak process memory and can include QA startup costs. Compare releases within a channel because each channel has a different scenario and harness.
 
-Treat cross-channel numbers as coverage and regression signal, not a pure transport ranking. Current Telegram release rows use `telegram-reply-chain-exact-marker`; historical rows retain `channel-canary`. Discord release rows use `discord-canary`; Slack and WhatsApp use `openclaw qa <channel>` canaries. RSS is not pure channel transport memory: for Discord, Slack, and WhatsApp it includes the QA-lab command process and any cold-start overhead. `-` cells mean no successful RTT sample was imported for that channel/version yet, or an imported all-failed run exists but produced no usable RTT value.
-
-Reports:
+The [import guide](docs/data-imports.md) covers data layout, RSS backfills and recovering a retained report. A pending report holds later imports across all channels and surfaces.
 
 - [Dashboard](#dashboard)
 - [Surface Dashboard](#surface-dashboard)

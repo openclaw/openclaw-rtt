@@ -1,19 +1,15 @@
 import assert from "node:assert/strict";
 import { execFile } from "node:child_process";
 import fs from "node:fs/promises";
-import os from "node:os";
 import path from "node:path";
 import { fileURLToPath } from "node:url";
 import { promisify } from "node:util";
 import test from "node:test";
+import { makeWorkspace } from "./test-workspace.mjs";
 
 const execFileAsync = promisify(execFile);
 const REPO_ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), "..");
 const BACKFILL_SCRIPT = path.join(REPO_ROOT, "scripts/backfill-release-rss.mjs");
-
-async function makeWorkspace() {
-  return await fs.mkdtemp(path.join(os.tmpdir(), "openclaw-rtt-rss-backfill-test-"));
-}
 
 test("backfills Telegram RSS without touching RTT p50/p95", async () => {
   const workspace = await makeWorkspace();

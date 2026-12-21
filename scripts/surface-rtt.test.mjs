@@ -1,32 +1,16 @@
 import assert from "node:assert/strict";
 import { execFile } from "node:child_process";
 import fs from "node:fs/promises";
-import os from "node:os";
 import path from "node:path";
 import { fileURLToPath } from "node:url";
 import { promisify } from "node:util";
 import test from "node:test";
+import { readJsonl } from "./channel-storage.mjs";
+import { makeWorkspace, writeJson } from "./test-workspace.mjs";
 
 const execFileAsync = promisify(execFile);
 const REPO_ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), "..");
 const IMPORT_SCRIPT = path.join(REPO_ROOT, "scripts/import-surface-rtt.mjs");
-
-async function makeWorkspace() {
-  return await fs.mkdtemp(path.join(os.tmpdir(), "openclaw-rtt-surface-test-"));
-}
-
-async function writeJson(pathname, value) {
-  await fs.mkdir(path.dirname(pathname), { recursive: true });
-  await fs.writeFile(pathname, `${JSON.stringify(value, null, 2)}\n`);
-}
-
-async function readJsonl(pathname) {
-  const text = await fs.readFile(pathname, "utf8");
-  return text
-    .split("\n")
-    .filter(Boolean)
-    .map((line) => JSON.parse(line));
-}
 
 async function writeRpcArtifactSample(artifactRoot, name, second, rttMs) {
   const sampleDir = path.join(artifactRoot, name);
@@ -341,9 +325,8 @@ async function importRpcIntervals(workspace, intervals) {
   return row;
 }
 
-test("surface run bounds cover every sample regardless of TSV order", async (t) => {
+test("surface run bounds cover every sample regardless of TSV order", async () => {
   const workspace = await makeWorkspace();
-  t.after(() => fs.rm(workspace, { recursive: true, force: true }));
   const row = await importRpcIntervals(workspace, [
     ["2026-05-16T00:00:10.000Z", "2026-05-16T00:00:11.000Z"],
     ["2026-05-16T00:00:00.000Z", "2026-05-16T00:00:20.000Z"],
@@ -356,9 +339,8 @@ test("surface run bounds cover every sample regardless of TSV order", async (t) 
   assert.deepEqual(JSON.parse(await fs.readFile(path.join(workspace, row.artifacts.resultPath))), row);
 });
 
-test("surface run timestamps and duplicate detection use canonical UTC", async (t) => {
+test("surface run timestamps and duplicate detection use canonical UTC", async () => {
   const workspace = await makeWorkspace();
-  t.after(() => fs.rm(workspace, { recursive: true, force: true }));
   const row = await importRpcIntervals(workspace, [
     ["2026-05-15T17:00:00-07:00", "2026-05-15T17:00:02-07:00"],
   ]);
@@ -375,9 +357,8 @@ test("surface imports reject invalid intermediate intervals before writing rows"
     ["2026-05-16T00:00:01.000Z", "not-a-date"],
     ["2026-05-16T00:00:02.000Z", "2026-05-16T00:00:01.000Z"],
   ]) {
-    await t.test(interval.join(" to "), async (t) => {
+    await t.test(interval.join(" to "), async () => {
       const workspace = await makeWorkspace();
-      t.after(() => fs.rm(workspace, { recursive: true, force: true }));
       await assert.rejects(importRpcIntervals(workspace, [
         ["2026-05-16T00:00:00.000Z", "2026-05-16T00:00:01.000Z"],
         interval,

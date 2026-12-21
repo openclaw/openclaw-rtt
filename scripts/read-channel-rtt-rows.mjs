@@ -1,8 +1,4 @@
-import { compareStartedAt, readAllChannelRows } from "./channel-storage.mjs";
-
-export function compareChannelRttStartedAt(left, right) {
-  return compareStartedAt(left, right);
-}
+import { readAllChannelRows } from "./channel-storage.mjs";
 
 export async function readChannelRttRows() {
   return (await readAllChannelRows()).filter(
