@@ -59,6 +59,19 @@ test("stopGateway still escalates when a running child emits an error", async ()
   assert.equal(child.listenerCount("error"), 0);
 });
 
+test("stopGateway waits for termination if sending SIGTERM throws", async () => {
+  const child = fakeRunningChildWithTermError();
+  const send = child.kill;
+  child.kill = (signal) => {
+    if (signal === "SIGTERM") throw new Error("could not send signal");
+    return send(signal);
+  };
+  await stopGateway(child, { waitMs: 10, killWaitMs: 100 });
+  assert.deepEqual(child.signals, ["SIGKILL"]);
+  assert.equal(child.signalCode, "SIGKILL");
+  assert.equal(child.listenerCount("error"), 0);
+});
+
 test("stopGateway clears its timer and listeners after a prompt exit", async () => {
   const child = spawnNode("setInterval(() => {}, 1000);");
   await once(child, "spawn");

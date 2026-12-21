@@ -1,26 +1,8 @@
 import assert from "node:assert/strict";
 import test from "node:test";
+import { setTimeout as delay } from "node:timers/promises";
 
 import { waitForReady } from "./wait-for-ready.mjs";
-
-function hangingFetch(_url, init = {}) {
-  const signal = init?.signal;
-  return new Promise((_resolve, reject) => {
-    if (!signal) {
-      return;
-    }
-    const abort = () => {
-      const error = new Error("The operation was aborted");
-      error.name = "AbortError";
-      reject(error);
-    };
-    if (signal.aborted) {
-      abort();
-      return;
-    }
-    signal.addEventListener("abort", abort, { once: true });
-  });
-}
 
 function mockResponse({ ok, status }) {
   let cancelled = false;
@@ -42,15 +24,22 @@ test("waitForReady aborts hung headers when the deadline expires", { timeout: 20
   const originalFetch = globalThis.fetch;
   let seenSignal;
   let seenMethod;
-  globalThis.fetch = (url, init = {}) => {
-    seenSignal = init?.signal;
-    seenMethod = init?.method;
-    return hangingFetch(url, init);
+  let aborted = false;
+  globalThis.fetch = async (_url, { method, signal }) => {
+    seenSignal = signal;
+    seenMethod = method;
+    try {
+      await delay(1_000, undefined, { signal });
+    } catch (error) {
+      aborted = error.name === "AbortError";
+      throw error;
+    }
   };
   try {
     await assert.rejects(() => waitForReady(1, Date.now() + 80), /Gateway did not become ready/);
     assert.ok(seenSignal instanceof AbortSignal, "fetch must receive an AbortSignal");
     assert.equal(seenSignal.aborted, true);
+    assert.equal(aborted, true);
     assert.equal(seenMethod, "HEAD");
   } finally {
     globalThis.fetch = originalFetch;

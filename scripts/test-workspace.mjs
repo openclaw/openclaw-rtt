@@ -8,3 +8,8 @@ export async function makeWorkspace() {
   after(() => fs.rm(workspace, { recursive: true, force: true }));
   return workspace;
 }
+
+export async function writeJson(pathname, value) {
+  await fs.mkdir(path.dirname(pathname), { recursive: true });
+  await fs.writeFile(pathname, `${JSON.stringify(value, null, 2)}\n`);
+}

@@ -5,6 +5,7 @@ import path from "node:path";
 import { fileURLToPath } from "node:url";
 import { promisify } from "node:util";
 import test from "node:test";
+import { makeWorkspace } from "./test-workspace.mjs";
 import { OPENCLAW_QA_HARNESS_SHA } from "./openclaw-qa-harness.mjs";
 
 const execFileAsync = promisify(execFile);
@@ -89,7 +90,7 @@ test("release channel QA compatibility uses one immutable tested OpenClaw source
     process.execPath,
     [path.join(REPO_ROOT, "scripts/resolve-openclaw-channel-package.mjs")],
     {
-      cwd: await fs.mkdtemp(path.join(process.env.TMPDIR ?? "/tmp", "rtt-harness-test-")),
+      cwd: await makeWorkspace(),
       env: {
         ...process.env,
         GITHUB_OUTPUT: "",

@@ -88,10 +88,6 @@ async function writeSourceMetadata(outputDir, metadata) {
   );
 }
 
-function metadata({ sourceFilename, schema, selection, scenario, status }) {
-  return { sourceFilename, schema, selection, scenario, status };
-}
-
 async function selectSummary(outputDir, canonicalFilename, channel, scenario) {
   await fs.mkdir(outputDir, { recursive: true });
   const stableSummaryPath = path.join(outputDir, STABLE_SUMMARY_FILENAME);
@@ -102,18 +98,14 @@ async function selectSummary(outputDir, canonicalFilename, channel, scenario) {
   const legacyPath = path.join(outputDir, legacyFilename);
   const hasCanonical = await pathExists(canonicalPath);
   const hasLegacy = await pathExists(legacyPath);
-
   if (!hasCanonical && !hasLegacy) {
-    await writeSourceMetadata(
-      outputDir,
-      metadata({
-        sourceFilename: null,
-        schema: null,
-        selection: "none",
-        scenario,
-        status: "missing",
-      }),
-    );
+    await writeSourceMetadata(outputDir, {
+      sourceFilename: null,
+      schema: null,
+      selection: "none",
+      scenario,
+      status: "missing",
+    });
     return { code: 2, status: "missing" };
   }
 
@@ -121,6 +113,7 @@ async function selectSummary(outputDir, canonicalFilename, channel, scenario) {
   const sourcePath = hasCanonical ? canonicalPath : legacyPath;
   const schema = hasCanonical ? "openclaw.qa.evidence-summary" : "channel-qa-summary";
   const selection = hasCanonical ? "canonical" : "legacy";
+  const source = { sourceFilename, schema, selection, scenario };
 
   try {
     const sourceBytes = await fs.readFile(sourcePath);
@@ -135,25 +128,13 @@ async function selectSummary(outputDir, canonicalFilename, channel, scenario) {
       : validateLegacySummary(parsed, scenario);
     const status = producerStatus === "pass" ? "pass" : "fail";
     await fs.copyFile(sourcePath, stableSummaryPath);
-    await writeSourceMetadata(
-      outputDir,
-      metadata({ sourceFilename, schema, selection, scenario, status }),
-    );
+    await writeSourceMetadata(outputDir, { ...source, status });
     return { code: 0, status };
   } catch (error) {
     if (!(error instanceof InvalidSummaryError)) {
       throw error;
     }
-    await writeSourceMetadata(
-      outputDir,
-      metadata({
-        sourceFilename,
-        schema,
-        selection,
-        scenario,
-        status: "invalid",
-      }),
-    );
+    await writeSourceMetadata(outputDir, { ...source, status: "invalid" });
     console.error(`${sourceFilename}: ${error.message}`);
     return { code: 3, status: "invalid" };
   }

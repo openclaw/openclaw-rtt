@@ -1,13 +1,12 @@
 import fs from "node:fs/promises";
 import { listChannelRttChannels } from "./channel-rtt-config.mjs";
 import { readChannelRttRows } from "./read-channel-rtt-rows.mjs";
-import { readDiscordRttRows } from "./read-discord-rtt-rows.mjs";
+import { compareStartedAt, readChannelRows } from "./channel-storage.mjs";
 import {
   compareOpenClawVersions,
   isOpenClawReleaseSpec,
 } from "./openclaw-version.mjs";
-import { readRows } from "./read-rows.mjs";
-import { readSurfaceRttRows } from "./read-surface-rtt-rows.mjs";
+import { readAllSurfaceRows } from "./surface-storage.mjs";
 import {
   channelReleaseSkipReason,
   discordReleaseGapReason,
@@ -31,19 +30,9 @@ const SURFACE_LATEST_END = "<!-- surface-latest:end -->";
 const SURFACE_RELEASE_COVERAGE_START = "<!-- surface-release-coverage:start -->";
 const SURFACE_RELEASE_COVERAGE_END = "<!-- surface-release-coverage:end -->";
 const MAIN_SPEC = "openclaw@main";
-const MAIN_DASHBOARD_ORDER = new Map([
-  ["Telegram", 0],
-  ["Discord", 1],
-  ["Slack", 2],
-  ["WhatsApp", 3],
-]);
 const RELEASE_COVERAGE_CHANNELS = ["Telegram", "Discord", "Slack", "WhatsApp"];
 const SURFACE_COVERAGE_SURFACES = ["RPC", "Control UI"];
 const RELEASE_COVERAGE_TARGETS = [...RELEASE_COVERAGE_CHANNELS, ...SURFACE_COVERAGE_SURFACES];
-const SURFACE_DASHBOARD_ORDER = new Map([
-  ["RPC", 0],
-  ["Control UI", 1],
-]);
 const CHANNEL_CONFIG_BY_LABEL = new Map(
   listChannelRttChannels().map((channel) => [channel.label, channel]),
 );
@@ -95,15 +84,7 @@ function latestStartedAt(rows) {
 }
 
 function latestRow(rows) {
-  return [...rows].sort((left, right) => String(left.run.startedAt).localeCompare(String(right.run.startedAt))).at(-1);
-}
-
-function latestPassingRow(rows) {
-  return latestRow(rows.filter((row) => row.run.status === "pass"));
-}
-
-function latestDashboardRow(rows) {
-  return latestPassingRow(rows) ?? latestRow(rows);
+  return [...rows].sort(compareStartedAt).at(-1);
 }
 
 function hasRttMetric(row) {
@@ -145,39 +126,14 @@ function latestRunSummary(rows) {
   return `Latest imported channel run: \`${row.run.startedAt}\` · latest ${versionAndRef(row.package.version)}`;
 }
 
-function channelRttRowGroups(rows) {
-  const byKey = new Map();
-  for (const row of rows) {
-    const key = `${row.channel.id}\0${row.channel.scenario}\0${row.package.spec}`;
-    const existing = byKey.get(key) ?? [];
-    existing.push(row);
-    byKey.set(key, existing);
-  }
-  return [...byKey.values()];
+function dashboardOrder(labels) {
+  const rank = new Map(labels.map((label, index) => [label, index]));
+  return (a, b) =>
+    (rank.get(a.label) ?? labels.length) - (rank.get(b.label) ?? labels.length) ||
+    String(a.label).localeCompare(String(b.label));
 }
 
-function surfaceRttRowGroups(rows) {
-  const byKey = new Map();
-  for (const row of rows) {
-    const key = `${row.surface.id}\0${row.package.spec}`;
-    const existing = byKey.get(key) ?? [];
-    existing.push(row);
-    byKey.set(key, existing);
-  }
-  return [...byKey.values()];
-}
-
-function channelRttRows(rows) {
-  return channelRttRowGroups(rows).map(latestDashboardRow).filter(Boolean).sort((left, right) => {
-    const channelDiff = String(left.channel.label).localeCompare(String(right.channel.label));
-    if (channelDiff !== 0) {
-      return channelDiff;
-    }
-    return String(right.run.startedAt).localeCompare(String(left.run.startedAt));
-  });
-}
-
-function mainEntryStatus(row, latest) {
+function mainEntryStatus(row, latest, success) {
   if (!latest) {
     return "missing: no imported run";
   }
@@ -188,26 +144,12 @@ function mainEntryStatus(row, latest) {
   if (row?.run?.status !== "pass") {
     return releaseFailureReason(row);
   }
-  return "ok";
+  return success;
 }
 
-function mainSurfaceEntryStatus(row, latest) {
-  const status = mainEntryStatus(row, latest);
-  if (status !== "ok") {
-    return status;
-  }
-  if (row?.surface?.id === "rpc") {
-    return "ok: gateway RPC";
-  }
-  if (row?.surface?.id === "control-ui") {
-    return "ok: browser/Gateway";
-  }
-  return status;
-}
-
-function mainDashboardEntry(label, scenario, rows) {
-  const row = latestDashboardRow(rows);
+function mainDashboardEntry(label, scenario, rows, success = "ok") {
   const latest = latestRow(rows);
+  const row = latestRow(rows.filter((item) => item.run.status === "pass")) ?? latest;
   return {
     label,
     scenario,
@@ -215,63 +157,36 @@ function mainDashboardEntry(label, scenario, rows) {
     latest,
     rssP50: formatRssKb(row?.resources?.maxRssKb?.p50),
     rssP95: formatRssKb(row?.resources?.maxRssKb?.p95),
-    status: mainEntryStatus(row, latest),
+    status: mainEntryStatus(row, latest, success),
   };
 }
 
-function mainChannelDashboardRows(rows) {
-  return channelRttRowGroups(rows)
-    .filter((group) => group[0]?.package?.spec === MAIN_SPEC)
-    .map((group) => mainDashboardEntry(group[0].channel.label, group[0].channel.scenario, group));
-}
-
 function mainSurfaceDashboardRows(rows) {
-  return surfaceRttRowGroups(rows)
-    .filter((group) => group[0]?.package?.spec === MAIN_SPEC)
+  const main = rows.filter((row) => row.package.spec === MAIN_SPEC);
+  const groups = Map.groupBy(main, (row) => row.surface.id);
+  return [...groups.values()]
     .map((group) => {
-      const entry = mainDashboardEntry(group[0].surface.label, group[0].surface.scenario, group);
-      const preferred = latestDashboardRow(group);
-      const latest = latestRow(group);
-      return {
-        ...entry,
-        row: preferred,
-        latest,
-        rssP50: formatRssKb(preferred?.resources?.maxRssKb?.p50),
-        rssP95: formatRssKb(preferred?.resources?.maxRssKb?.p95),
-        status: mainSurfaceEntryStatus(preferred, latest),
-      };
+      const { id, label, scenario } = group[0].surface;
+      const success = id === "rpc" ? "ok: gateway RPC" : id === "control-ui" ? "ok: browser/Gateway" : "ok";
+      return mainDashboardEntry(label, scenario, group, success);
     })
-    .sort((left, right) => {
-      const leftOrder = SURFACE_DASHBOARD_ORDER.get(left.label) ?? Number.MAX_SAFE_INTEGER;
-      const rightOrder = SURFACE_DASHBOARD_ORDER.get(right.label) ?? Number.MAX_SAFE_INTEGER;
-      if (leftOrder !== rightOrder) {
-        return leftOrder - rightOrder;
-      }
-      return String(left.label).localeCompare(String(right.label));
-    });
+    .sort(dashboardOrder(SURFACE_COVERAGE_SURFACES));
 }
 
 function mainDashboardRows(telegramRows, discordRows, channelRows) {
+  const groups = Map.groupBy(
+    channelRows.filter((row) => row.package.spec === MAIN_SPEC),
+    (row) => `${row.channel.id}\0${row.channel.scenario}`,
+  );
+  const byLabel = dashboardOrder(RELEASE_COVERAGE_CHANNELS);
   return [
-    mainDashboardEntry(
-      "Telegram",
-      CHANNEL_CONFIG_BY_LABEL.get("Telegram").defaultScenario,
-      telegramRows,
-    ),
+    mainDashboardEntry("Telegram", CHANNEL_CONFIG_BY_LABEL.get("Telegram").defaultScenario, telegramRows),
     mainDashboardEntry("Discord", "discord-canary", discordRows),
-    ...mainChannelDashboardRows(channelRows),
-  ].sort((left, right) => {
-    const leftOrder = MAIN_DASHBOARD_ORDER.get(left.label) ?? Number.MAX_SAFE_INTEGER;
-    const rightOrder = MAIN_DASHBOARD_ORDER.get(right.label) ?? Number.MAX_SAFE_INTEGER;
-    if (leftOrder !== rightOrder) {
-      return leftOrder - rightOrder;
-    }
-    const labelDiff = String(left.label).localeCompare(String(right.label));
-    if (labelDiff !== 0) {
-      return labelDiff;
-    }
-    return String(left.scenario).localeCompare(String(right.scenario));
-  });
+    ...[...groups.values()].map((group) => {
+      const { label, scenario } = group[0].channel;
+      return mainDashboardEntry(label, scenario, group);
+    }),
+  ].sort((a, b) => byLabel(a, b) || String(a.scenario).localeCompare(String(b.scenario)));
 }
 
 function mainTableFor(telegramRows, discordRows, channelRows) {
@@ -324,47 +239,28 @@ function surfaceLatestTableFor(surfaceRows) {
   ].join("\n");
 }
 
-function releaseRows(rows) {
-  const byVersion = new Map();
-  for (const row of rows) {
-    if (!isOpenClawReleaseSpec(row.package.spec)) {
-      continue;
-    }
-    const existing = byVersion.get(row.package.version) ?? [];
-    existing.push(row);
-    byVersion.set(row.package.version, existing);
-  }
-  return [...byVersion.values()]
-    .map(latestReleaseSummaryRow)
-    .filter(Boolean)
-    .sort((left, right) =>
-      compareOpenClawVersions(right.package.version, left.package.version),
-    );
+function releaseRowByVersion(rows) {
+  const byVersion = Map.groupBy(
+    rows.filter((row) => isOpenClawReleaseSpec(row.package.spec)),
+    (row) => row.package.version,
+  );
+  return new Map([...byVersion].map(([version, group]) => [version, latestReleaseSummaryRow(group)]));
 }
 
 function releaseVersionAxis(...rowGroups) {
-  return [
-    ...new Set(rowGroups.flatMap((rows) => releaseRows(rows).map((row) => row.package.version))),
-  ]
-    .filter(
-      (version) => compareOpenClawVersions(version, RELEASE_COVERAGE_MIN_VERSION) >= 0,
-    )
+  const versions = rowGroups.flat()
+    .filter((row) => isOpenClawReleaseSpec(row.package.spec))
+    .map((row) => row.package.version);
+  return [...new Set(versions)]
+    .filter((version) => compareOpenClawVersions(version, RELEASE_COVERAGE_MIN_VERSION) >= 0)
     .sort((left, right) => compareOpenClawVersions(right, left));
 }
 
-function releaseTableVersions(tableRows, versionAxis) {
-  const ownVersions = tableRows.map((row) => row.package.version);
-  if (!versionAxis) {
-    return ownVersions;
-  }
-  return [
-    ...new Set([
-      ...versionAxis,
-      ...ownVersions.filter(
-        (version) => compareOpenClawVersions(version, RELEASE_COVERAGE_MIN_VERSION) < 0,
-      ),
-    ]),
-  ].sort((left, right) => compareOpenClawVersions(right, left));
+function releaseTableVersions(rowsByVersion, versionAxis) {
+  const earlier = [...rowsByVersion.keys()]
+    .filter((version) => compareOpenClawVersions(version, RELEASE_COVERAGE_MIN_VERSION) < 0)
+    .sort((left, right) => compareOpenClawVersions(right, left));
+  return [...versionAxis, ...earlier];
 }
 
 function releaseSkipReason(label, version) {
@@ -394,15 +290,15 @@ function sampleFailureDetails(row) {
     .filter((details) => typeof details === "string" && !details.startsWith("reply matched in "));
 }
 
-function parsedFailureDetails(row) {
-  for (const details of sampleFailureDetails(row)) {
+function parsedFailureDetails(failures) {
+  for (const details of failures) {
     try {
       const parsed = JSON.parse(details);
       if (parsed && typeof parsed === "object") {
         return parsed;
       }
     } catch {
-      // Details are freeform text unless a channel plugin emitted structured JSON.
+      continue;
     }
   }
   return undefined;
@@ -419,7 +315,7 @@ function releaseFailureReason(row) {
   if (details.some((detail) => /credential pool exhausted|No available credential/iu.test(detail))) {
     return "blocked: credential pool exhausted";
   }
-  const parsed = parsedFailureDetails(row);
+  const parsed = parsedFailureDetails(details);
   const statusCode = parsed?.error?.output?.statusCode ?? parsed?.output?.statusCode;
   const message = parsed?.error?.output?.payload?.message ?? parsed?.output?.payload?.message;
   if (statusCode === 401) {
@@ -483,10 +379,8 @@ function releaseTableRow(version, row, label) {
   return `| \`${version}\` | ${formatMs(row.rtt.p50Ms)} | ${formatMs(row.rtt.p95Ms)} | ${formatRssKb(row.resources?.maxRssKb?.p50)} | ${formatRssKb(row.resources?.maxRssKb?.p95)} | ${status} |`;
 }
 
-function releaseTableFor(rows, start, end, { label, versionAxis } = {}) {
-  const tableRows = releaseRows(rows);
-  const rowsByVersion = new Map(tableRows.map((row) => [row.package.version, row]));
-  const versions = releaseTableVersions(tableRows, versionAxis);
+function releaseTableFor(rowsByVersion, start, end, label, versionAxis) {
+  const versions = releaseTableVersions(rowsByVersion, versionAxis);
   if (versions.length === 0) {
     return [start, "", "No release RTT runs have been imported yet.", "", end].join("\n");
   }
@@ -501,23 +395,6 @@ function releaseTableFor(rows, start, end, { label, versionAxis } = {}) {
   ].join("\n");
 }
 
-function channelReleaseTableFor(channelRows, label, start, end, options) {
-  return releaseTableFor(
-    channelRows.filter((row) => row.channel.label === label),
-    start,
-    end,
-    options,
-  );
-}
-
-function releaseRowByVersion(rows) {
-  const byVersion = new Map();
-  for (const row of releaseRows(rows)) {
-    byVersion.set(row.package.version, row);
-  }
-  return byVersion;
-}
-
 function releaseP50StdDev(rows) {
   const p50s = rows
     .map((row) => row?.rtt.p50Ms)
@@ -530,14 +407,8 @@ function releaseP50StdDev(rows) {
   return formatMs(Math.sqrt(variance));
 }
 
-function releaseCoverageTableFor(
-  telegramRows,
-  discordRows,
-  channelRows,
-  surfaceRows,
-  versionAxis,
-) {
-  const rowsByTarget = new Map([
+function releaseRowsByTarget(telegramRows, discordRows, channelRows, surfaceRows) {
+  return new Map([
     ["Telegram", releaseRowByVersion(telegramRows)],
     ["Discord", releaseRowByVersion(discordRows)],
     ...["Slack", "WhatsApp"].map((label) => [
@@ -549,7 +420,9 @@ function releaseCoverageTableFor(
       releaseRowByVersion(surfaceRows.filter((row) => row.surface.label === label)),
     ]),
   ]);
-  const versions = versionAxis;
+}
+
+function releaseCoverageTableFor(rowsByTarget, versions) {
   if (versions.length === 0) {
     return [
       RELEASE_COVERAGE_START,
@@ -580,14 +453,7 @@ function releaseCoverageTableFor(
   ].join("\n");
 }
 
-function surfaceReleaseCoverageTableFor(surfaceRows, versionAxis) {
-  const rowsBySurface = new Map(
-    SURFACE_COVERAGE_SURFACES.map((label) => [
-      label,
-      releaseRowByVersion(surfaceRows.filter((row) => row.surface.label === label)),
-    ]),
-  );
-  const versions = versionAxis;
+function surfaceReleaseCoverageTableFor(rowsBySurface, versions) {
   if (versions.length === 0) {
     return [
       SURFACE_RELEASE_COVERAGE_START,
@@ -622,19 +488,10 @@ function surfaceReleaseCoverageTableFor(surfaceRows, versionAxis) {
   ].join("\n");
 }
 
-function replaceMarked(readme, start, end, replacement) {
+function replaceMarked(readme, start, end, replacement, optional = false) {
   const startIndex = readme.indexOf(start);
   const endIndex = readme.indexOf(end);
-  if (startIndex === -1 || endIndex === -1 || endIndex < startIndex) {
-    throw new Error(`README.md must contain ${start} and ${end} markers.`);
-  }
-  return `${readme.slice(0, startIndex)}${replacement}${readme.slice(endIndex + end.length)}`;
-}
-
-function replaceOptionalMarked(readme, start, end, replacement) {
-  const startIndex = readme.indexOf(start);
-  const endIndex = readme.indexOf(end);
-  if (startIndex === -1 && endIndex === -1) {
+  if (optional && startIndex === -1 && endIndex === -1) {
     return readme;
   }
   if (startIndex === -1 || endIndex === -1 || endIndex < startIndex) {
@@ -644,78 +501,41 @@ function replaceOptionalMarked(readme, start, end, replacement) {
 }
 
 async function main() {
-  const rows = await readRows();
-  const discordRows = await readDiscordRttRows();
-  const channelRows = await readChannelRttRows();
-  const surfaceRows = await readSurfaceRttRows();
-  const releaseAxis = releaseVersionAxis(rows, discordRows, channelRows, surfaceRows);
-  const mainRows = rows.filter((row) => row.package.spec === MAIN_SPEC);
-  const mainDiscordRows = discordRows.filter((row) => row.package.spec === MAIN_SPEC);
-  const readme = await fs.readFile(README_PATH, "utf8");
-  const withLatestMain = replaceMarked(
-    readme,
-    LATEST_MAIN_START,
-    LATEST_MAIN_END,
-    mainTableFor(mainRows, mainDiscordRows, channelRows),
+  const telegram = await readChannelRows("telegram");
+  const discord = await readChannelRows("discord");
+  const channels = await readChannelRttRows();
+  const surfaces = await readAllSurfaceRows();
+  const axis = releaseVersionAxis(telegram, discord, channels, surfaces);
+  const mainRows = (rows) => rows.filter((row) => row.package.spec === MAIN_SPEC);
+  let readme = await fs.readFile(README_PATH, "utf8");
+  readme = replaceMarked(
+    readme, LATEST_MAIN_START, LATEST_MAIN_END,
+    mainTableFor(mainRows(telegram), mainRows(discord), channels),
   );
-  const withSurfaceLatest = replaceOptionalMarked(
-    withLatestMain,
-    SURFACE_LATEST_START,
-    SURFACE_LATEST_END,
-    surfaceLatestTableFor(surfaceRows),
+  readme = replaceMarked(
+    readme, SURFACE_LATEST_START, SURFACE_LATEST_END, surfaceLatestTableFor(surfaces), true,
   );
-  const next = UPDATE_LATEST_MAIN_ONLY
-    ? withSurfaceLatest
-    : replaceMarked(
-        replaceMarked(
-          replaceMarked(
-            replaceMarked(
-              withSurfaceLatest,
-              RELEASE_COVERAGE_START,
-              RELEASE_COVERAGE_END,
-              releaseCoverageTableFor(rows, discordRows, channelRows, surfaceRows, releaseAxis),
-            ),
-            RELEASE_START,
-            RELEASE_END,
-            releaseTableFor(rows, RELEASE_START, RELEASE_END, {
-              label: "Telegram",
-              versionAxis: releaseAxis,
-            }),
-          ),
-          DISCORD_RELEASE_START,
-          DISCORD_RELEASE_END,
-          releaseTableFor(discordRows, DISCORD_RELEASE_START, DISCORD_RELEASE_END, {
-            label: "Discord",
-            versionAxis: releaseAxis,
-          }),
-        ),
-        SLACK_RELEASE_START,
-        SLACK_RELEASE_END,
-        channelReleaseTableFor(channelRows, "Slack", SLACK_RELEASE_START, SLACK_RELEASE_END, {
-          label: "Slack",
-          versionAxis: releaseAxis,
-        }),
-      );
-  const nextWithWhatsAppRelease = UPDATE_LATEST_MAIN_ONLY
-    ? next
-    : replaceMarked(
-        next,
-        WHATSAPP_RELEASE_START,
-        WHATSAPP_RELEASE_END,
-        channelReleaseTableFor(channelRows, "WhatsApp", WHATSAPP_RELEASE_START, WHATSAPP_RELEASE_END, {
-          label: "WhatsApp",
-          versionAxis: releaseAxis,
-        }),
-      );
-  const nextWithSurfaceReleases = UPDATE_LATEST_MAIN_ONLY
-    ? nextWithWhatsAppRelease
-    : replaceOptionalMarked(
-        nextWithWhatsAppRelease,
-        SURFACE_RELEASE_COVERAGE_START,
-        SURFACE_RELEASE_COVERAGE_END,
-        surfaceReleaseCoverageTableFor(surfaceRows, releaseAxis),
-      );
-  await fs.writeFile(README_PATH, nextWithSurfaceReleases);
+  if (!UPDATE_LATEST_MAIN_ONLY) {
+    const byTarget = releaseRowsByTarget(telegram, discord, channels, surfaces);
+    readme = replaceMarked(
+      readme, RELEASE_COVERAGE_START, RELEASE_COVERAGE_END,
+      releaseCoverageTableFor(byTarget, axis),
+    );
+    for (const [label, start, end] of [
+      ["Telegram", RELEASE_START, RELEASE_END],
+      ["Discord", DISCORD_RELEASE_START, DISCORD_RELEASE_END],
+      ["Slack", SLACK_RELEASE_START, SLACK_RELEASE_END],
+      ["WhatsApp", WHATSAPP_RELEASE_START, WHATSAPP_RELEASE_END],
+    ]) {
+      const table = releaseTableFor(byTarget.get(label), start, end, label, axis);
+      readme = replaceMarked(readme, start, end, table);
+    }
+    readme = replaceMarked(
+      readme, SURFACE_RELEASE_COVERAGE_START, SURFACE_RELEASE_COVERAGE_END,
+      surfaceReleaseCoverageTableFor(byTarget, axis), true,
+    );
+  }
+  await fs.writeFile(README_PATH, readme);
 }
 
 main().catch((error) => {

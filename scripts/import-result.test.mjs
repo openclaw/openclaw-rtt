@@ -1,37 +1,20 @@
 import assert from "node:assert/strict";
 import { execFile } from "node:child_process";
 import fs from "node:fs/promises";
-import os from "node:os";
 import path from "node:path";
 import { fileURLToPath } from "node:url";
 import { promisify } from "node:util";
 import test from "node:test";
+import { readJsonl } from "./channel-storage.mjs";
+import { makeWorkspace, writeJson } from "./test-workspace.mjs";
 
 const execFileAsync = promisify(execFile);
 const REPO_ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), "..");
 const IMPORT_SCRIPT = path.join(REPO_ROOT, "scripts/import-result.mjs");
 
-async function makeWorkspace() {
-  return await fs.mkdtemp(path.join(os.tmpdir(), "openclaw-rtt-import-result-test-"));
-}
-
-async function writeJson(pathname, value) {
-  await fs.mkdir(path.dirname(pathname), { recursive: true });
-  await fs.writeFile(pathname, `${JSON.stringify(value, null, 2)}\n`);
-}
-
-async function readJsonl(pathname) {
-  const text = await fs.readFile(pathname, "utf8");
-  return text
-    .split("\n")
-    .filter(Boolean)
-    .map((line) => JSON.parse(line));
-}
-
 for (const variant of ["status-first", "status-last", "failed-status", "superseded", "ambiguous"]) {
-  test(`imports effective Telegram timing observations: ${variant}`, async (t) => {
+  test(`imports effective Telegram timing observations: ${variant}`, async () => {
     const workspace = await makeWorkspace();
-    t.after(() => fs.rm(workspace, { recursive: true, force: true }));
     const evidencePath = path.join(workspace, "qa-evidence.json");
     const measured = {
       test: { id: "telegram-reply-chain-exact-marker" },

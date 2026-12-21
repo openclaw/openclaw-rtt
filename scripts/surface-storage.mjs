@@ -4,7 +4,6 @@ import { compareStartedAt, readJsonl, appendJsonl } from "./channel-storage.mjs"
 
 const SURFACE_DATA_DIR = "data/surfaces";
 const SURFACE_RUNS_DIR = "runs/surfaces";
-export { compareStartedAt };
 
 function surfaceDataDir(surfaceId) {
   return path.join(SURFACE_DATA_DIR, surfaceId);

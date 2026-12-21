@@ -1,10 +1,7 @@
-import { readRows } from "./read-rows.mjs";
+import { readChannelRows } from "./channel-storage.mjs";
+import { formatMs } from "./summary-output.mjs";
 
-function formatMs(value) {
-  return typeof value === "number" ? `${Math.round(value)}ms` : "-";
-}
-
-const rows = await readRows();
+const rows = await readChannelRows("telegram");
 if (rows.length === 0) {
   process.stdout.write("No RTT rows yet.\n");
   process.exit(0);

@@ -192,8 +192,6 @@ function extractScenarioMeasurement(scenario) {
   };
 }
 
-// Some released evidence declared a suite summary but omitted structured RTT.
-// Follow only that exact sibling artifact so arbitrary files or prose cannot become measurements.
 function selectQaSuiteArtifact(entry) {
   const artifacts = Array.isArray(entry?.execution?.artifacts)
     ? entry.execution.artifacts.filter(
@@ -258,8 +256,6 @@ async function loadQaSuiteCompanion(entry, summaryPath) {
   if (typeof title !== "string") {
     return { runBounds, rttMs: undefined };
   }
-  // Historical suite scenarios expose no stable id. Their exact unique title
-  // is the only cross-artifact key; ambiguity must not produce a measurement.
   const scenarios = suite.scenarios.filter((scenario) => scenario?.name === title);
   if (scenarios.length !== 1 || scenarios[0]?.status !== "pass") {
     return { runBounds, rttMs: undefined };

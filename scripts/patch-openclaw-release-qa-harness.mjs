@@ -4,7 +4,6 @@ import { fileURLToPath, pathToFileURL } from "node:url";
 
 const PATCH_ASSET_ROOT = path.dirname(fileURLToPath(import.meta.url));
 
-// Candidate runtimes cache environment paths at import time; isolate each seed.
 const isolatedAuthStoreWorker = `
 import { pathToFileURL } from "node:url";
 
@@ -254,7 +253,6 @@ async function preparePatchAsset(sourcePath, targetPath) {
   };
 }
 
-// Stage the whole set before replacing files; roll back completed renames on error.
 export async function commitPatchWrites(writes) {
   const staged = [];
   try {

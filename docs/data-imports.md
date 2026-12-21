@@ -1,7 +1,5 @@
 # Data Imports
 
-`openclaw-rtt` imports normalized artifacts from OpenClaw channel QA runs. The measurement harness lives in `openclaw/openclaw`; this repo stores the rows and dashboard artifacts.
-
 The Main RTT workflow builds and packs OpenClaw before measuring Telegram. Its packaging step requires the complete Node/npm toolchain, installed after pnpm's runtime setup. A runtime-only Node installation can fall back to the runner's older npm, which drops native-package `libc` constraints and fails OpenClaw's package-lock validation.
 
 ## Retained reports
@@ -10,27 +8,26 @@ The publisher checks each report branch against the merged pull requests into `m
 
 ## Import Commands
 
-Run importers from the repo root. Before publishing, run `npm test` and `npm run check`. The check parses every script, validates the stored rows and regenerates the dashboard. Stage any intended README changes first so the check can detect unexpected differences.
+Run importers from the repo root. These examples use existing artifacts. Set `REF` to the measured main version and revision, such as `2026.12.8+5aa73277b1`. For Telegram, set `EVIDENCE` to the path of the package lane’s `qa-evidence.json` and supply the actual ISO timestamps in `START` and `END`. Omit `--resource-metrics` if the run has no metrics file.
 
 ```sh
-node scripts/import-result.mjs ../openclaw/.artifacts/qa-e2e/npm-telegram-live/<run>/qa-evidence.json --spec <package-spec> --version <version> --started-at <iso> --finished-at <iso>
-node scripts/import-result.mjs ../openclaw/.artifacts/qa-e2e/npm-telegram-live/<run>/qa-evidence.json --version <version> --started-at <iso> --finished-at <iso> --resource-metrics resource-metrics.env
-node scripts/import-discord-rtt.mjs samples.tsv --spec openclaw@main --version <ref>
-(cd ../openclaw && node --import tsx ../openclaw-rtt/scripts/measure-rpc-rtt.mjs --output-dir ../openclaw-rtt/.artifacts/rpc-rtt/sample-1)
-node scripts/import-surface-rtt.mjs rpc-samples.tsv --surface rpc --spec openclaw@main --version <ref> --provider-mode gateway-rpc --scenario rpc-gateway-smoke --require-pass
-node scripts/import-surface-rtt.mjs samples.tsv --surface control-ui --spec openclaw@main --version <ref>
-node scripts/backfill-release-rss.mjs --family discord --spec openclaw@2026.5.16 --version 2026.5.16 --sample-paths samples.tsv
+node scripts/import-result.mjs "$EVIDENCE" --scenario telegram-reply-chain-exact-marker --spec openclaw@main --version "$REF" --started-at "$START" --finished-at "$END" --resource-metrics resource-metrics.env
+node scripts/import-discord-rtt.mjs discord.tsv --spec openclaw@main --version "$REF"
+node scripts/import-live-transport-rtt.mjs slack.tsv --channel slack --spec openclaw@main --version "$REF"
+node scripts/import-surface-rtt.mjs rpc.tsv --surface rpc --spec openclaw@main --version "$REF" --provider-mode gateway-rpc --scenario rpc-gateway-smoke --require-pass
+node scripts/import-surface-rtt.mjs control-ui.tsv --surface control-ui --spec openclaw@main --version "$REF"
 node scripts/summary.mjs
 ```
 
 Sample-paths TSV files accept LF or CRLF line endings and ignore empty lines. Tabs separate paths; spaces within each path are preserved. Surface TSV columns are summary, resource metrics, and performance events; channel import and RSS backfill columns are summary, observed messages, and resource metrics. Leave an optional column empty when supplying a later column.
 
-Telegram release imports expect the aggregate `qa-evidence.json` shape emitted by the OpenClaw package Telegram live lane. The OpenClaw harness checkout must include the package Telegram RTT evidence path; older OpenClaw packages can still be the system under test.
+For a release RSS backfill, supply the matching version and its sample paths. The release must already have an imported row and a corresponding result file.
 
 ```sh
-OPENCLAW_NPM_TELEGRAM_PACKAGE_SPEC=openclaw@beta \
-pnpm test:docker:npm-telegram-live
+node scripts/backfill-release-rss.mjs --family discord --spec openclaw@2026.12.1 --version 2026.12.1 --sample-paths release-discord.tsv
 ```
+
+Run `npm run update-readme` after importing. Before publishing, stage the intended README changes, then run `npm test` and `npm run check`. The scripts support Node 22 and newer. The release harness tests use `module.stripTypeScriptTypes`, available in Node 22.13 and later on the 22.x line. CI uses Node 24. The check parses every script, validates the stored rows and compares the regenerated dashboard with the index.
 
 ## Data Layout
 

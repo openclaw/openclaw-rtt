@@ -1,24 +1,16 @@
 import assert from "node:assert/strict";
 import { execFile } from "node:child_process";
 import fs from "node:fs/promises";
-import os from "node:os";
 import path from "node:path";
 import { fileURLToPath } from "node:url";
 import { promisify } from "node:util";
 import test from "node:test";
+import { writeJsonl } from "./channel-storage.mjs";
+import { makeWorkspace } from "./test-workspace.mjs";
 
 const execFileAsync = promisify(execFile);
 const REPO_ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), "..");
 const UPDATE_README_SCRIPT = path.join(REPO_ROOT, "scripts/update-readme.mjs");
-
-async function makeWorkspace() {
-  return await fs.mkdtemp(path.join(os.tmpdir(), "openclaw-rtt-readme-test-"));
-}
-
-async function writeJsonl(pathname, rows) {
-  await fs.mkdir(path.dirname(pathname), { recursive: true });
-  await fs.writeFile(pathname, `${rows.map((row) => JSON.stringify(row)).join("\n")}\n`);
-}
 
 async function writeReadme(workspace) {
   await fs.writeFile(
@@ -81,6 +73,29 @@ function rttRow(overrides) {
     rtt: { ...base.rtt, ...overrides.rtt },
   };
 }
+
+test("latest-only refresh keeps the last passing surface and leaves release blocks intact", async () => {
+  const workspace = await makeWorkspace();
+  await writeReadme(workspace);
+  const readme = path.join(workspace, "README.md");
+  const before = await fs.readFile(readme, "utf8");
+  const surface = { id: "rpc", label: "RPC", scenario: "rpc-gateway-smoke" };
+  await writeJsonl(path.join(workspace, "data/surfaces/rpc/main.jsonl"), [
+    rttRow({ surface }),
+    rttRow({
+      surface,
+      run: { id: "later", status: "fail", startedAt: "2026-05-17T00:00:00.000Z" },
+      samples: [{ status: "fail", details: "timed out" }],
+    }),
+  ]);
+  await execFileAsync(process.execPath, [UPDATE_README_SCRIPT, "--latest-main-only"], {
+    cwd: workspace,
+  });
+  const after = await fs.readFile(readme, "utf8");
+  assert.match(after, /\| RPC \| `300ms` .*stale: latest failed; showing last pass \(timeout\)/u);
+  const releases = (text) => text.slice(text.indexOf("<!-- release-coverage:start -->"));
+  assert.equal(releases(after), releases(before));
+});
 
 test("merges channel RTT details into the dashboard", async () => {
   const workspace = await makeWorkspace();

@@ -135,8 +135,6 @@ test("patches release config and auth serialization contracts idempotently", asy
   const patchedAuth = await fs.readFile(authPath, "utf8");
   assert.match(patchedAuth, /OPENCLAW_QA_RELEASE_AUTH_RUNTIME_PATH/u);
   assert.match(patchedAuth, /resolveReleaseAuthRuntimePath/u);
-  // Candidate serialization must not mutate the parent process env: state dir
-  // reaches the candidate runtime only through the spawned child's env.
   assert.doesNotMatch(patchedAuth, /process\.env\.OPENCLAW_STATE_DIR\s*=/u);
   assert.match(patchedAuth, /OPENCLAW_STATE_DIR: params\.stateDir/u);
   assert.match(patchedAuth, /spawn\(process\.execPath, \["--input-type=module", "--eval", worker\]/u);
@@ -187,7 +185,6 @@ test("fails closed when the upstream release QA contract changes", async (t) => 
   );
 });
 
-// Historical runtimes cache their state root when imported.
 async function makeFakeReleaseAuthRuntime(dir) {
   const runtimePath = path.join(dir, "fake-release-auth-runtime.mjs");
   await fs.writeFile(
@@ -295,8 +292,6 @@ test("concurrent seeding agents keep their auth stores in disjoint state roots",
   assert.equal(storeA.version, 1);
   assert.equal(storeB.version, 1);
 
-  // A replace=true write must wipe bookkeeping fields and leave the other
-  // agent's store untouched.
   await writeAuthProfiles({
     agentId: "agent-a",
     profiles: { "pA2@example.com": { type: "bearer", token: "token-a2" } },
@@ -350,8 +345,6 @@ test("commitPatchWrites restores already-renamed files when a later rename fails
   await assert.rejects(
     commitPatchWrites([
       { contents: "first-patched\n", original: "first-original\n", path: firstPath },
-      // Renaming a file onto an existing directory fails, after first.txt was
-      // already committed.
       { contents: "blocked\n", path: blockedDirPath },
       { contents: "last-patched\n", original: "last-original\n", path: lastPath },
     ]),

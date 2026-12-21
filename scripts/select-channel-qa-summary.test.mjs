@@ -1,21 +1,13 @@
 import assert from "node:assert/strict";
 import { spawnSync } from "node:child_process";
 import fs from "node:fs/promises";
-import os from "node:os";
 import path from "node:path";
 import { fileURLToPath } from "node:url";
 import test from "node:test";
+import { makeWorkspace, writeJson } from "./test-workspace.mjs";
 
 const REPO_ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), "..");
 const SELECT_SCRIPT = path.join(REPO_ROOT, "scripts/select-channel-qa-summary.mjs");
-
-async function makeOutputDir() {
-  return await fs.mkdtemp(path.join(os.tmpdir(), "openclaw-rtt-summary-"));
-}
-
-async function writeJson(pathname, value) {
-  await fs.writeFile(pathname, `${JSON.stringify(value, null, 2)}\n`);
-}
 
 function modernSummary(scenario, status = "pass") {
   return {
@@ -57,7 +49,7 @@ async function readMetadata(outputDir) {
 }
 
 test("canonical evidence wins over a legacy summary and preserves exact bytes", async () => {
-  const outputDir = await makeOutputDir();
+  const outputDir = await makeWorkspace();
   const canonicalBytes = `${JSON.stringify(modernSummary("slack-canary"), null, 3)}\n`;
   await fs.writeFile(path.join(outputDir, "qa-evidence.json"), canonicalBytes);
   await writeJson(
@@ -83,7 +75,7 @@ test("canonical evidence wins over a legacy summary and preserves exact bytes", 
 });
 
 test("legacy Slack summary is selected when canonical evidence is absent", async () => {
-  const outputDir = await makeOutputDir();
+  const outputDir = await makeWorkspace();
   const legacyBytes = `${JSON.stringify(legacySummary("slack-canary"), null, 4)}\n`;
   await fs.writeFile(path.join(outputDir, "slack-qa-summary.json"), legacyBytes);
 
@@ -102,7 +94,7 @@ test("legacy Slack summary is selected when canonical evidence is absent", async
 });
 
 test("legacy WhatsApp non-pass status is normalized to fail", async () => {
-  const outputDir = await makeOutputDir();
+  const outputDir = await makeWorkspace();
   await writeJson(
     path.join(outputDir, "whatsapp-qa-summary.json"),
     legacySummary("whatsapp-canary", "timeout"),
@@ -116,7 +108,7 @@ test("legacy WhatsApp non-pass status is normalized to fail", async () => {
 });
 
 test("modern non-pass status is normalized to fail", async () => {
-  const outputDir = await makeOutputDir();
+  const outputDir = await makeWorkspace();
   await writeJson(path.join(outputDir, "qa-evidence.json"), modernSummary("slack-canary", "skip"));
 
   const result = runSelector(outputDir, "qa-evidence.json", "slack", "slack-canary");
@@ -127,7 +119,7 @@ test("modern non-pass status is normalized to fail", async () => {
 });
 
 test("malformed canonical evidence blocks a valid legacy fallback", async () => {
-  const outputDir = await makeOutputDir();
+  const outputDir = await makeWorkspace();
   await fs.writeFile(path.join(outputDir, "qa-evidence.json"), "{not-json}\n");
   await writeJson(path.join(outputDir, "slack-qa-summary.json"), legacySummary("slack-canary"));
 
@@ -146,7 +138,7 @@ test("malformed canonical evidence blocks a valid legacy fallback", async () => 
 });
 
 test("canonical evidence missing the requested scenario blocks legacy fallback", async () => {
-  const outputDir = await makeOutputDir();
+  const outputDir = await makeWorkspace();
   await writeJson(path.join(outputDir, "qa-evidence.json"), modernSummary("other-scenario"));
   await writeJson(path.join(outputDir, "slack-qa-summary.json"), legacySummary("slack-canary"));
 
@@ -158,7 +150,7 @@ test("canonical evidence missing the requested scenario blocks legacy fallback",
 });
 
 test("missing canonical and legacy summaries reports missing", async () => {
-  const outputDir = await makeOutputDir();
+  const outputDir = await makeWorkspace();
 
   const result = runSelector(outputDir, "qa-evidence.json", "slack", "slack-canary");
 
@@ -174,7 +166,7 @@ test("missing canonical and legacy summaries reports missing", async () => {
 });
 
 test("legacy summary must include importer-required fields and scenario", async () => {
-  const outputDir = await makeOutputDir();
+  const outputDir = await makeWorkspace();
   const summary = legacySummary("slack-canary");
   delete summary.counts;
   await writeJson(path.join(outputDir, "slack-qa-summary.json"), summary);
