@@ -4,6 +4,10 @@
 
 The Main RTT workflow builds and packs OpenClaw before measuring Telegram. Its packaging step requires the complete Node/npm toolchain, installed after pnpm's runtime setup. A runtime-only Node installation can fall back to the runner's older npm, which drops native-package `libc` constraints and fails OpenClaw's package-lock validation.
 
+## Retained reports
+
+The publisher checks each report branch against the merged pull requests into `main`, reading 100 pull requests at a time. Only a merge from the same repository, branch and exact commit releases a report. If a job stops with “Finish retained RTT report”, verify the linked branch’s measurements and dashboard, then merge its pull request before the next import. Closing the pull request alone keeps the hold in place.
+
 ## Import Commands
 
 Run importers from the repo root:

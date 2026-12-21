@@ -2,6 +2,8 @@
 
 ## Unreleased
 
+- Prevent scheduled imports timing out as report branches accumulate by checking merged reports in batches.
+
 - Give routine dependency updates a seven-day Dependabot cooldown.
 
 - Refresh CI and RTT collection to Node 24.24.0/26.15.0 and pnpm 11.29.1/12.29.0, keeping the existing runtime major versions.

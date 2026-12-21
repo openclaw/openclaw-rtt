@@ -42,27 +42,35 @@ function currentMain() {
 function holdPendingReports() {
   const refs = api(`repos/${REPOSITORY}/git/matching-refs/heads/${BRANCH_PREFIX}`);
   assert(Array.isArray(refs), "Could not enumerate retained RTT report refs");
+  if (!refs.length) return;
+  const pending = new Map();
   for (const ref of refs) {
     const branch = ref.ref.slice("refs/heads/".length);
     assert(branch.startsWith(BRANCH_PREFIX), "Unexpected report branch");
-    const prs = reportPullRequests(branch);
-    // Squashed heads are not ancestors of main. Only the exact PR's merged
-    // receipt releases its branch; orphan and closed-unmerged refs still own data.
-    assert(
-      prs.some((pr) => pr.merged_at && pr.head.sha === ref.object.sha),
-      `Finish retained RTT report https://github.com/${REPOSITORY}/tree/${branch} before importing more measurements`,
-    );
+    pending.set(branch, sha(ref.object.sha));
   }
+  for (const pr of reportPullRequests()) {
+    if (pr.merged_at && pending.get(pr.head.ref) === pr.head.sha) {
+      pending.delete(pr.head.ref);
+      if (!pending.size) return;
+    }
+  }
+  const [branch] = pending.keys();
+  throw new Error(
+    `Finish retained RTT report https://github.com/${REPOSITORY}/tree/${branch} before importing more measurements`,
+  );
 }
 
-function reportPullRequests(branch) {
-  return api(
-    `repos/${REPOSITORY}/pulls?state=all&base=main&head=openclaw:${branch}&per_page=100`,
-    "--paginate",
-    "--slurp",
-  )
-    .flat()
-    .filter((pr) => pr.head?.repo?.full_name === REPOSITORY && pr.head.ref === branch);
+function* reportPullRequests(branch) {
+  const query = new URLSearchParams({ state: "all", base: "main", per_page: "100" });
+  if (branch) query.set("head", `openclaw:${branch}`);
+  for (let page = 1; ; page++) {
+    const pulls = api(`repos/${REPOSITORY}/pulls?${query}&page=${page}`);
+    for (const pr of pulls) {
+      if (pr.head?.repo?.full_name === REPOSITORY && (!branch || pr.head.ref === branch)) yield pr;
+    }
+    if (pulls.length < 100) return;
+  }
 }
 
 export function reportPaths(family) {
@@ -104,8 +112,6 @@ async function main() {
   assert.equal(process.env.GITHUB_REF, "refs/heads/main", "Reports publish only from main");
   const [mode] = positionals;
   if (mode === "prepare") {
-    // A pending PR owns measurements not yet in main. Never replace its payload
-    // with the next scheduled run's independently collected measurements.
     holdPendingReports();
     assert.equal(
       git("status", "--porcelain", "--untracked-files=all"),
@@ -169,8 +175,6 @@ async function main() {
   );
   const head = sha(git("rev-parse", "HEAD"));
   const expected = git("ls-tree", "-r", head, "--", ...paths);
-  // Unique run/attempt/key refs retain unsuccessful publications. A plain push
-  // must fail on any conflicting existing branch; it never rewrites a report.
   git("push", "origin", `HEAD:refs/heads/${branch}`);
   console.log(
     `RTT measurements retained at https://github.com/${REPOSITORY}/tree/${branch} (${head})`,
@@ -191,16 +195,12 @@ async function main() {
       `body=Publish validated ${values.family} measurements and their generated dashboard.\n\nOperation: ${values.key}\nWorkflow: ${process.env.GITHUB_WORKFLOW_REF}\nWorkflow revision: ${process.env.GITHUB_WORKFLOW_SHA}\nRun: https://github.com/${REPOSITORY}/actions/runs/${process.env.GITHUB_RUN_ID}\n\nPublication uses an exact-head squash merge and verifies the merged report tree.`,
     );
   } catch (error) {
-    // A lost HTTP response does not prove creation failed. Recover only the
-    // exact submitted branch/head, leaving uncertain outcomes held for review.
-    const matches = reportPullRequests(branch).filter((candidate) => candidate.head.sha === head);
+    const matches = [...reportPullRequests(branch)].filter((candidate) => candidate.head.sha === head);
     if (matches.length !== 1) throw error;
     [pr] = matches;
   }
   console.log(`RTT report retained at ${pr.html_url}`);
   const endpoint = `repos/${REPOSITORY}/pulls/${pr.number}`;
-  // GitHub computes mergeability asynchronously after creating a PR. Wait only
-  // for that explicit pending state, without retrying a rejected merge.
   for (let attempt = 0; ; attempt += 1) {
     const candidate = api(endpoint);
     assertPullRequest(candidate, head);
@@ -238,8 +238,6 @@ async function main() {
     expected,
     "Merged RTT report tree differs from the validated publication",
   );
-  // Squash changes commit identity. The receipt is the merged tree and merge
-  // commit reachable from main, never ancestry of the submitted branch head.
   git("switch", "--detach", "FETCH_HEAD");
   console.log(`Published RTT report ${pr.html_url} at ${merge}`);
 }
