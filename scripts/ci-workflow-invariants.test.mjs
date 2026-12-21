@@ -1,5 +1,7 @@
 import assert from "node:assert/strict";
+import { spawnSync } from "node:child_process";
 import fs from "node:fs/promises";
+import os from "node:os";
 import path from "node:path";
 import { fileURLToPath } from "node:url";
 import test from "node:test";
@@ -28,6 +30,24 @@ function stepBlock(job, stepName) {
   const nextStep = remainder.indexOf("\n      - name:");
   return remainder.slice(0, nextStep === -1 ? undefined : nextStep);
 }
+
+test("the CI syntax step rejects an invalid script after a valid one", async (t) => {
+  const workflow = await readWorkflow("ci.yml");
+  const step = stepBlock(jobBlock(workflow, "scripts"), "Syntax");
+  assert.match(step, /run: node scripts\/check-syntax\.mjs/u);
+  const root = await fs.mkdtemp(path.join(os.tmpdir(), "rtt-syntax-"));
+  t.after(() => fs.rm(root, { recursive: true, force: true }));
+  const scripts = path.join(root, "scripts");
+  await fs.mkdir(scripts);
+  await fs.writeFile(path.join(scripts, "a.mjs"), 'throw new Error("must not run");');
+  await fs.writeFile(path.join(scripts, "z.mjs"), "const = ;");
+  const result = spawnSync(process.execPath, [path.join(REPO_ROOT, "scripts/check-syntax.mjs")], {
+    cwd: root,
+    encoding: "utf8",
+  });
+  assert.notEqual(result.status, 0);
+  assert.match(result.stderr, /z\.mjs[\s\S]*SyntaxError/u);
+});
 
 test("CI owns README validation without a hydration workflow", async () => {
   await assert.rejects(
@@ -238,7 +258,6 @@ test("Main Channel has no unreachable pull-request sampling branch", async () =>
   assert.match(workflow, /samples="\$\{INPUT_SAMPLES:-20\}"/u);
 });
 
-// Checkout attributes can change the bytes analyzed without changing a script path.
 test("CodeQL scans checkout-attribute PRs", async () => {
   const workflow = await readWorkflow("codeql.yml");
   const pr = workflow.split("  pull_request:\n")[1]?.split("  schedule:\n")[0];

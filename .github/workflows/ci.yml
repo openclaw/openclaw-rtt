@@ -55,7 +55,7 @@ jobs:
             openclaw-rtt-ci-node-compile-${{ runner.os }}-${{ runner.arch }}-
 
       - name: Syntax
-        run: node --check scripts/*.mjs
+        run: node scripts/check-syntax.mjs
 
       - name: Test
         run: node --test scripts/*.test.mjs

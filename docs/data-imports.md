@@ -10,7 +10,7 @@ The publisher checks each report branch against the merged pull requests into `m
 
 ## Import Commands
 
-Run importers from the repo root:
+Run importers from the repo root. Before publishing, run `npm test` and `npm run check`. The check parses every script, validates the stored rows and regenerates the dashboard. Stage any intended README changes first so the check can detect unexpected differences.
 
 ```sh
 node scripts/import-result.mjs ../openclaw/.artifacts/qa-e2e/npm-telegram-live/<run>/qa-evidence.json --spec <package-spec> --version <version> --started-at <iso> --finished-at <iso>
