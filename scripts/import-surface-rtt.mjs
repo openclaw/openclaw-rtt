@@ -1,12 +1,21 @@
 import fs from "node:fs/promises";
 import path from "node:path";
-import { aggregateResources, numericStats } from "./resource-metrics.mjs";
+import { quantile } from "./resource-metrics.mjs";
+import {
+  buildRunId,
+  readJson,
+  requireNumber,
+  requireObject,
+  requireString,
+  sampleResources,
+  summarizeSamples,
+} from "./sample-data.mjs";
 import {
   appendSurfaceRow,
   existingSurfaceRunIds,
   surfaceResultPath,
 } from "./surface-storage.mjs";
-import { resolveSurfaceRttSurface, surfaceRttRunsDir } from "./surface-rtt-config.mjs";
+import { resolveSurfaceRttSurface } from "./surface-rtt-config.mjs";
 
 function usage() {
   return [
@@ -75,27 +84,6 @@ function parseArgs(argv) {
   return args;
 }
 
-function requireObject(value, label) {
-  if (typeof value !== "object" || value === null || Array.isArray(value)) {
-    throw new Error(`${label} must be an object.`);
-  }
-  return value;
-}
-
-function requireString(value, label) {
-  if (typeof value !== "string" || value.trim().length === 0) {
-    throw new Error(`${label} must be a non-empty string.`);
-  }
-  return value;
-}
-
-function requireNumber(value, label) {
-  if (typeof value !== "number" || !Number.isFinite(value)) {
-    throw new Error(`${label} must be a finite number.`);
-  }
-  return value;
-}
-
 function validateSummary(value) {
   const summary = requireObject(value, "summary");
   const run = summary.run && typeof summary.run === "object" ? summary.run : summary;
@@ -109,33 +97,6 @@ function validateSummary(value) {
   requireNumber(counts.passed, "summary.counts.passed");
   requireNumber(counts.failed, "summary.counts.failed");
   return { ...summary, startedAt: run.startedAt, finishedAt: run.finishedAt };
-}
-
-function safeRunLabel(input) {
-  return input.replace(/[^a-zA-Z0-9.-]+/gu, "_").replace(/^_+|_+$/gu, "");
-}
-
-function quantile(sorted, q) {
-  if (sorted.length === 0) {
-    return undefined;
-  }
-  const index = Math.min(sorted.length - 1, Math.max(0, Math.ceil(sorted.length * q) - 1));
-  return sorted[index];
-}
-
-function stats(samples) {
-  const sorted = [...samples].sort((left, right) => left - right);
-  const total = sorted.reduce((sum, value) => sum + value, 0);
-  return {
-    avgMs: sorted.length ? total / sorted.length : undefined,
-    p50Ms: quantile(sorted, 0.5),
-    p95Ms: quantile(sorted, 0.95),
-    maxMs: sorted.at(-1),
-  };
-}
-
-async function readJson(pathname) {
-  return JSON.parse(await fs.readFile(pathname, "utf8"));
 }
 
 async function readSampleEntries(samplesPath) {
@@ -196,54 +157,6 @@ async function readArtifactEntries(artifactRoot, surfaceId) {
     });
   }
   return samples;
-}
-
-function readAttemptCount(value) {
-  if (value === undefined) {
-    return 1;
-  }
-  if (!Number.isInteger(value) || value < 1) {
-    throw new Error("resource metrics attempts must be a positive integer.");
-  }
-  return value;
-}
-
-async function readResourceMetrics(pathname) {
-  if (!pathname) {
-    return {};
-  }
-  const text = await fs.readFile(path.resolve(pathname), "utf8");
-  const metrics = {};
-  for (const line of text.split("\n")) {
-    const [key, value] = line.split("=");
-    if (!key || value === undefined) {
-      continue;
-    }
-    const numeric = Number(value);
-    if (Number.isFinite(numeric)) {
-      metrics[key] = numeric;
-    }
-  }
-  return metrics;
-}
-
-function extractGatewayResourceMetrics(summary) {
-  const metrics = summary.metrics;
-  if (!metrics || typeof metrics !== "object" || Array.isArray(metrics)) {
-    return {};
-  }
-  return Object.fromEntries(
-    [
-      "gatewayProcessRssStartBytes",
-      "gatewayProcessRssEndBytes",
-      "gatewayProcessRssDeltaBytes",
-      "gatewayProcessRssPeakBytes",
-      "gatewayProcessRssPeakDeltaBytes",
-    ].flatMap((metricName) => {
-      const value = metrics[metricName];
-      return typeof value === "number" && Number.isFinite(value) ? [[metricName, value]] : [];
-    }),
-  );
 }
 
 function selectScenario(summary, scenarioId) {
@@ -400,21 +313,10 @@ async function readSample(entry, index, surfaceId, scenarioId) {
   const measurement =
     extractSummaryMeasurement(summary, scenario, surfaceId) ??
     (await extractPerformanceMeasurement(entry.performanceEventsPath, surfaceId));
-  const resourceMetrics = await readResourceMetrics(entry.resourceMetricsPath);
-  const attempts = readAttemptCount(resourceMetrics.attempts);
   return {
     index,
     summary,
-    attempts,
-    resources: {
-      ...(resourceMetrics.max_rss_kb === undefined
-        ? {}
-        : { maxRssKb: resourceMetrics.max_rss_kb }),
-      ...(resourceMetrics.elapsed_seconds === undefined
-        ? {}
-        : { elapsedSeconds: resourceMetrics.elapsed_seconds }),
-      ...extractGatewayResourceMetrics(summary),
-    },
+    ...(await sampleResources(entry.resourceMetricsPath, summary)),
     scenario: {
       details: scenario.details,
       id: scenario.id ?? scenarioId,
@@ -425,16 +327,6 @@ async function readSample(entry, index, surfaceId, scenarioId) {
       title: scenario.title ?? scenario.name,
     },
   };
-}
-
-function buildRunId(startedAt, surfaceId, scenarioId, spec) {
-  return [
-    startedAt.replaceAll(":", "").replaceAll(".", ""),
-    safeRunLabel(spec),
-    safeRunLabel(surfaceId),
-    safeRunLabel(scenarioId),
-    "rtt",
-  ].join("-");
 }
 
 async function main() {
@@ -476,28 +368,7 @@ async function main() {
     throw new Error(`Surface RTT run already imported: ${runId}`);
   }
 
-  const warmSamples = samples.flatMap((sample) =>
-    sample.scenario.status === "pass" ? [sample.scenario.rttMs] : [],
-  );
-  const resources =
-    aggregateResources(samples.map((sample) => sample.resources), {
-      kind: "process-max-rss",
-      scope: "qa-command",
-      command: surface.command,
-    }) ?? {
-      measurement: {
-        kind: "process-max-rss",
-        scope: "qa-command",
-        command: surface.command,
-      },
-      maxRssKbSamples: [],
-      elapsedSecondsSamples: [],
-      maxRssKb: numericStats([]),
-      elapsedSeconds: numericStats([]),
-    };
-  const attemptSamples = samples.map((sample) => sample.attempts);
-  const failedSamples = samples.length - warmSamples.length;
-  const runDir = path.join(surfaceRttRunsDir(surface.id), runId);
+  const stats = summarizeSamples(samples, surface.command);
   const resultPath = surfaceResultPath(surface.id, runId);
   const result = {
     surface: {
@@ -514,43 +385,16 @@ async function main() {
       startedAt,
       finishedAt,
       durationMs: finishedAtMs - startedAtMs,
-      status: failedSamples === 0 ? "pass" : "fail",
+      status: stats.rtt.failedSamples === 0 ? "pass" : "fail",
     },
-    polling: {
-      attemptSamples,
-      retryCount: attemptSamples.reduce((total, attempts) => total + Math.max(0, attempts - 1), 0),
-      maxAttempts: Math.max(...attemptSamples),
-    },
+    polling: stats.polling,
     mode: {
       providerMode: args.providerMode,
       source: "surface-import",
     },
-    rtt: {
-      warmSamples,
-      failedSamples,
-      sources: [
-        ...new Set(
-          samples
-            .filter((sample) => sample.scenario.status === "pass")
-            .flatMap((sample) => (sample.scenario.rttSource ? [sample.scenario.rttSource] : [])),
-        ),
-      ],
-      ...stats(warmSamples),
-    },
-    resources,
-    samples: samples.map((sample) => ({
-      index: sample.index,
-      status: sample.scenario.status,
-      attempts: sample.attempts,
-      ...(sample.scenario.rttMs === undefined ? {} : { rttMs: sample.scenario.rttMs }),
-      ...(sample.scenario.rttSource ? { rttSource: sample.scenario.rttSource } : {}),
-      ...(sample.scenario.rttMeasurement ? { rttMeasurement: sample.scenario.rttMeasurement } : {}),
-      ...(sample.resources.maxRssKb === undefined ? {} : { maxRssKb: sample.resources.maxRssKb }),
-      ...(sample.resources.elapsedSeconds === undefined
-        ? {}
-        : { elapsedSeconds: sample.resources.elapsedSeconds }),
-      ...(sample.scenario.details ? { details: sample.scenario.details } : {}),
-    })),
+    rtt: stats.rtt,
+    resources: stats.resources,
+    samples: stats.samples,
     artifacts: {
       resultPath,
     },
@@ -560,7 +404,7 @@ async function main() {
     throw new Error(`Surface RTT run failed: ${runId}`);
   }
 
-  await fs.mkdir(runDir, { recursive: true });
+  await fs.mkdir(path.dirname(resultPath), { recursive: true });
   await fs.writeFile(resultPath, `${JSON.stringify(result, null, 2)}\n`);
   await appendSurfaceRow(surface.id, result);
   process.stdout.write(`imported ${runId}\n`);

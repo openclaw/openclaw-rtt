@@ -3,10 +3,22 @@ import path from "node:path";
 import {
   appendChannelRow,
   channelResultPath,
-  channelRunsDir,
   existingChannelRunIds,
 } from "./channel-storage.mjs";
-import { aggregateResources, readResourceMetrics } from "./resource-metrics.mjs";
+import {
+  aggregateResources,
+  extractGatewayResourceMetrics,
+  readResourceMetrics,
+  rttStats,
+} from "./resource-metrics.mjs";
+import {
+  extractObservedRtt,
+  readJson,
+  requireNumber,
+  requireObject,
+  requireString,
+  safeRunLabel,
+} from "./sample-data.mjs";
 
 const DISCORD_CHANNEL = {
   id: "discord",
@@ -54,27 +66,6 @@ function parseArgs(argv) {
     throw new Error(usage());
   }
   return args;
-}
-
-function requireObject(value, label) {
-  if (typeof value !== "object" || value === null || Array.isArray(value)) {
-    throw new Error(`${label} must be an object.`);
-  }
-  return value;
-}
-
-function requireString(value, label) {
-  if (typeof value !== "string" || value.trim().length === 0) {
-    throw new Error(`${label} must be a non-empty string.`);
-  }
-  return value;
-}
-
-function requireNumber(value, label) {
-  if (typeof value !== "number" || !Number.isFinite(value)) {
-    throw new Error(`${label} must be a finite number.`);
-  }
-  return value;
 }
 
 function validateSummary(value) {
@@ -136,33 +127,6 @@ function normalizeEvidenceSummary(value) {
   };
 }
 
-function safeRunLabel(input) {
-  return input.replace(/[^a-zA-Z0-9.-]+/gu, "_").replace(/^_+|_+$/gu, "");
-}
-
-function quantile(sorted, q) {
-  if (sorted.length === 0) {
-    return undefined;
-  }
-  const index = Math.min(sorted.length - 1, Math.max(0, Math.ceil(sorted.length * q) - 1));
-  return sorted[index];
-}
-
-function stats(samples) {
-  const sorted = [...samples].sort((left, right) => left - right);
-  const total = sorted.reduce((sum, value) => sum + value, 0);
-  return {
-    avgMs: sorted.length ? total / sorted.length : undefined,
-    p50Ms: quantile(sorted, 0.5),
-    p95Ms: quantile(sorted, 0.95),
-    maxMs: sorted.at(-1),
-  };
-}
-
-async function readJson(pathname) {
-  return JSON.parse(await fs.readFile(pathname, "utf8"));
-}
-
 async function readSampleEntries(samplesPath) {
   const text = await fs.readFile(samplesPath, "utf8");
   return text
@@ -175,33 +139,6 @@ async function readSampleEntries(samplesPath) {
       }
       return { summaryPath, observedMessagesPath, resourceMetricsPath };
     });
-}
-
-async function existingRunIds() {
-  return await existingChannelRunIds(DISCORD_CHANNEL.id);
-}
-
-function extractCanaryRtt(observedMessages) {
-  if (!Array.isArray(observedMessages)) {
-    throw new Error("discord observed messages must be an array.");
-  }
-  const matched = observedMessages.find(
-    (message) =>
-      message?.scenarioId === "discord-canary" &&
-      message?.matchedScenario === true &&
-      typeof message.triggerTimestamp === "string" &&
-      typeof message.timestamp === "string",
-  );
-  if (!matched) {
-    return undefined;
-  }
-  const sentAtMs = Date.parse(matched.triggerTimestamp);
-  const repliedAtMs = Date.parse(matched.timestamp);
-  if (!Number.isFinite(sentAtMs) || !Number.isFinite(repliedAtMs)) {
-    return undefined;
-  }
-  const rttMs = Math.max(0, Math.round(repliedAtMs - sentAtMs));
-  return Number.isFinite(rttMs) ? rttMs : undefined;
 }
 
 function parseRunBounds(startedAt, finishedAt, positive = false) {
@@ -248,25 +185,6 @@ function extractSummaryScenarioRtt(scenario) {
     : undefined;
 }
 
-function extractGatewayResourceMetrics(summary) {
-  const metrics = summary.metrics;
-  if (!metrics || typeof metrics !== "object" || Array.isArray(metrics)) {
-    return {};
-  }
-  return Object.fromEntries(
-    [
-      "gatewayProcessRssStartBytes",
-      "gatewayProcessRssEndBytes",
-      "gatewayProcessRssDeltaBytes",
-      "gatewayProcessRssPeakBytes",
-      "gatewayProcessRssPeakDeltaBytes",
-    ].flatMap((metricName) => {
-      const value = metrics[metricName];
-      return typeof value === "number" && Number.isFinite(value) ? [[metricName, value]] : [];
-    }),
-  );
-}
-
 async function readSample(entry, index) {
   const summary = validateSummary(normalizeEvidenceSummary(await readJson(path.resolve(entry.summaryPath))));
   const observedMessages = entry.observedMessagesPath
@@ -281,7 +199,11 @@ async function readSample(entry, index) {
   const runBounds =
     extractedMeasurement?.runBounds ?? parseRunBounds(summary.startedAt, summary.finishedAt);
   const summaryRttMs = extractSummaryScenarioRtt(scenario);
-  const observedRttMs = extractCanaryRtt(observedMessages);
+  const observedRttMs = extractObservedRtt(
+    observedMessages,
+    DISCORD_CHANNEL.scenario,
+    "discord observed messages",
+  );
   const rttMs = rttMeasurement?.finalMatchedReplyRttMs ?? summaryRttMs ?? observedRttMs;
   const rttSource =
     rttMeasurement?.source ??
@@ -329,19 +251,18 @@ async function main() {
   const finishedAt = new Date(finishedAtMs).toISOString();
 
   const runId = buildRunId(startedAt, args.spec);
-  const seen = await existingRunIds();
+  const seen = await existingChannelRunIds(DISCORD_CHANNEL.id);
   if (seen.has(runId)) {
     throw new Error(`Discord RTT run already imported: ${runId}`);
   }
 
   const warmSamples = samples.flatMap((sample) => (sample.status === "pass" ? [sample.rttMs] : []));
   const failedSamples = samples.length - warmSamples.length;
-  const resources = aggregateResources(samples.flatMap((sample) => sample.resources ?? []), {
+  const resources = aggregateResources(samples.map((sample) => sample.resources), {
     kind: "process-max-rss",
     scope: "qa-command",
     command: "pnpm openclaw qa discord",
   });
-  const runDir = path.join(channelRunsDir(DISCORD_CHANNEL.id), runId);
   const resultPath = channelResultPath(DISCORD_CHANNEL.id, runId);
   const result = {
     channel: {
@@ -368,7 +289,7 @@ async function main() {
       warmSamples,
       failedSamples,
       sources: [...new Set(samples.filter((sample) => sample.status === "pass").map((sample) => sample.rttSource))],
-      ...stats(warmSamples),
+      ...rttStats(warmSamples),
     },
     ...(resources ? { resources } : {}),
     discord: {
@@ -392,7 +313,7 @@ async function main() {
     throw new Error(`Discord RTT run failed: ${runId}`);
   }
 
-  await fs.mkdir(runDir, { recursive: true });
+  await fs.mkdir(path.dirname(resultPath), { recursive: true });
   await fs.writeFile(resultPath, `${JSON.stringify(result, null, 2)}\n`);
   await appendChannelRow(DISCORD_CHANNEL.id, result);
   process.stdout.write(`imported ${runId}\n`);

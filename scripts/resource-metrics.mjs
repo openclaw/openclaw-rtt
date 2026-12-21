@@ -19,13 +19,27 @@ export function numericStats(samples) {
   };
 }
 
-const GATEWAY_RSS_METRIC_NAMES = Object.freeze([
+export function rttStats(samples) {
+  const { avg, p50, p95, max } = numericStats(samples);
+  return { avgMs: avg, p50Ms: p50, p95Ms: p95, maxMs: max };
+}
+
+export const GATEWAY_RSS_METRIC_NAMES = Object.freeze([
   "gatewayProcessRssStartBytes",
   "gatewayProcessRssEndBytes",
   "gatewayProcessRssDeltaBytes",
   "gatewayProcessRssPeakBytes",
   "gatewayProcessRssPeakDeltaBytes",
 ]);
+
+export function extractGatewayResourceMetrics(summary) {
+  return Object.fromEntries(
+    GATEWAY_RSS_METRIC_NAMES.flatMap((name) => {
+      const value = summary.metrics?.[name];
+      return Number.isFinite(value) ? [[name, value]] : [];
+    }),
+  );
+}
 
 function readFiniteNumber(value, label) {
   if (value === undefined || value === "") {

@@ -1,40 +1,32 @@
 import fs from "node:fs/promises";
 import path from "node:path";
-import { compareStartedAt, readJsonl, writeJsonl, appendJsonl } from "./channel-storage.mjs";
+import { compareStartedAt, readJsonl, appendJsonl } from "./channel-storage.mjs";
 
-export const SURFACE_DATA_DIR = "data/surfaces";
-export const SURFACE_RUNS_DIR = "runs/surfaces";
+const SURFACE_DATA_DIR = "data/surfaces";
+const SURFACE_RUNS_DIR = "runs/surfaces";
 export { compareStartedAt };
 
-export function surfaceDataDir(surfaceId) {
+function surfaceDataDir(surfaceId) {
   return path.join(SURFACE_DATA_DIR, surfaceId);
 }
 
-export function surfaceVersionKey(version) {
+function surfaceVersionKey(version) {
   if (typeof version !== "string" || version.trim().length === 0) {
     throw new Error("surface data version key must be a non-empty string.");
   }
   return version.replace(/[^a-zA-Z0-9.+_-]+/gu, "_").replace(/^_+|_+$/gu, "");
 }
 
-export function surfaceDataPath(surfaceId, version) {
+function surfaceDataPath(surfaceId, version) {
   return path.join(surfaceDataDir(surfaceId), `${surfaceVersionKey(version)}.jsonl`);
 }
 
-export function surfaceRunsDir(surfaceId) {
-  return path.join(SURFACE_RUNS_DIR, surfaceId);
-}
-
 export function surfaceResultPath(surfaceId, runId) {
-  return path.join(surfaceRunsDir(surfaceId), runId, "result.json");
+  return path.join(SURFACE_RUNS_DIR, surfaceId, runId, "result.json");
 }
 
 export async function appendSurfaceRow(surfaceId, row) {
   await appendJsonl(surfaceDataPath(surfaceId, row.package?.version), row);
-}
-
-export async function writeSurfaceRows(surfaceId, version, rows) {
-  await writeJsonl(surfaceDataPath(surfaceId, version), rows);
 }
 
 async function readSurfaceFiles(surfaceId) {

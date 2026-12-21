@@ -3,17 +3,15 @@ import path from "node:path";
 import {
   appendChannelRow,
   channelResultPath,
-  channelRunsDir,
   existingChannelRunIds,
 } from "./channel-storage.mjs";
 import { aggregateResources, readResourceMetrics } from "./resource-metrics.mjs";
+import { readJson, requireObject, requireString, safeRunLabel } from "./sample-data.mjs";
 
 const TELEGRAM_CHANNEL = {
   id: "telegram",
   label: "Telegram",
 };
-// Preserve the historical direct-import default; current workflows pass their
-// selected scenario explicitly so old evidence remains importable.
 const DEFAULT_TELEGRAM_SCENARIO = "channel-canary";
 
 function usage() {
@@ -74,31 +72,6 @@ function parseArgs(argv) {
     throw new Error(usage());
   }
   return args;
-}
-
-function requireObject(value, label) {
-  if (typeof value !== "object" || value === null || Array.isArray(value)) {
-    throw new Error(`${label} must be an object.`);
-  }
-  return value;
-}
-
-function requireString(value, label) {
-  if (typeof value !== "string" || value.trim().length === 0) {
-    throw new Error(`${label} must be a non-empty string.`);
-  }
-  return value;
-}
-
-function requireNumber(value, label) {
-  if (typeof value !== "number" || !Number.isFinite(value)) {
-    throw new Error(`${label} must be a finite number.`);
-  }
-  return value;
-}
-
-function safeRunLabel(input) {
-  return input.replace(/[^a-zA-Z0-9.-]+/gu, "_").replace(/^_+|_+$/gu, "");
 }
 
 function requireScenario(value) {
@@ -271,42 +244,28 @@ function buildResultFromEvidence(evidence, args) {
   };
 }
 
-async function readJson(pathname) {
-  return JSON.parse(await fs.readFile(pathname, "utf8"));
-}
-
-async function existingRunIds() {
-  const ids = await existingChannelRunIds(TELEGRAM_CHANNEL.id);
-  return new Set([...ids].filter(Boolean));
-}
-
-function resourceMeasurementForResult(result) {
-  return {
-    kind: "process-max-rss",
-    scope: "release-harness-command",
-    command: "pnpm test:docker:npm-telegram-live",
-  };
-}
-
 async function main() {
   const args = parseArgs(process.argv.slice(2));
 
   const input = await readJson(path.resolve(args.sourcePath));
   const result = buildResultFromEvidence(requireObject(input, "input"), args);
-  const seen = await existingRunIds();
+  const seen = await existingChannelRunIds(TELEGRAM_CHANNEL.id);
   if (seen.has(result.run.id)) {
     throw new Error(`Run already imported: ${result.run.id}`);
   }
   if (args.resourceMetricsPath) {
     const resourceMetrics = await readResourceMetrics(path.resolve(args.resourceMetricsPath));
-    result.resources = aggregateResources([resourceMetrics], resourceMeasurementForResult(result));
+    result.resources = aggregateResources([resourceMetrics], {
+      kind: "process-max-rss",
+      scope: "release-harness-command",
+      command: "pnpm test:docker:npm-telegram-live",
+    });
   }
-  const runDir = path.join(channelRunsDir(TELEGRAM_CHANNEL.id), result.run.id);
   const resultPath = channelResultPath(TELEGRAM_CHANNEL.id, result.run.id);
   result.artifacts = {
     resultPath,
   };
-  await fs.mkdir(runDir, { recursive: true });
+  await fs.mkdir(path.dirname(resultPath), { recursive: true });
   await fs.writeFile(resultPath, `${JSON.stringify(result, null, 2)}\n`);
 
   await appendChannelRow(TELEGRAM_CHANNEL.id, result);

@@ -1,57 +1,39 @@
 import { readChannelRows } from "./channel-storage.mjs";
 import { readChannelRttRows } from "./read-channel-rtt-rows.mjs";
-import { readSurfaceRttRows } from "./read-surface-rtt-rows.mjs";
+import { readAllSurfaceRows } from "./surface-storage.mjs";
+import { GATEWAY_RSS_METRIC_NAMES } from "./resource-metrics.mjs";
 
-function assertRun(row, index) {
+function assertRun(row, label, target) {
   if (typeof row !== "object" || row === null) {
-    throw new Error(`row ${index} must be an object`);
+    throw new Error(`${label} must be an object`);
   }
-  if (typeof row.package?.spec !== "string") {
-    throw new Error(`row ${index} missing package.spec`);
+  if (target) {
+    for (const field of ["id", "label", "scenario"]) {
+      if (typeof row[target]?.[field] !== "string") {
+        throw new Error(`${label} missing ${target}.${field}`);
+      }
+    }
   }
-  if (typeof row.package?.version !== "string") {
-    throw new Error(`row ${index} missing package.version`);
-  }
-  if (typeof row.run?.id !== "string") {
-    throw new Error(`row ${index} missing run.id`);
-  }
+  if (typeof row.package?.spec !== "string") throw new Error(`${label} missing package.spec`);
+  if (typeof row.package?.version !== "string") throw new Error(`${label} missing package.version`);
+  if (typeof row.run?.id !== "string") throw new Error(`${label} missing run.id`);
   if (row.run.status !== "pass" && row.run.status !== "fail") {
-    throw new Error(`row ${index} has invalid run.status`);
+    throw new Error(`${label} has invalid run.status`);
   }
-  if (row.rtt?.warmSamples !== undefined && !Array.isArray(row.rtt.warmSamples)) {
-    throw new Error(`row ${index} has invalid rtt.warmSamples`);
-  }
-  assertRttSources(row, index, "row");
-  assertResources(row, index, "row");
 }
 
-function assertDiscordRttRun(row, index) {
-  if (typeof row !== "object" || row === null) {
-    throw new Error(`Discord RTT row ${index} must be an object`);
-  }
-  if (typeof row.package?.spec !== "string") {
-    throw new Error(`Discord RTT row ${index} missing package.spec`);
-  }
-  if (typeof row.package?.version !== "string") {
-    throw new Error(`Discord RTT row ${index} missing package.version`);
-  }
-  if (typeof row.run?.id !== "string") {
-    throw new Error(`Discord RTT row ${index} missing run.id`);
-  }
-  if (row.run.status !== "pass" && row.run.status !== "fail") {
-    throw new Error(`Discord RTT row ${index} has invalid run.status`);
-  }
+function assertSamples(row, label) {
   if (!Array.isArray(row.rtt?.warmSamples)) {
-    throw new Error(`Discord RTT row ${index} missing rtt.warmSamples`);
+    throw new Error(`${label} missing rtt.warmSamples`);
   }
-  if (row.rtt.warmSamples.some((sample) => typeof sample !== "number" || !Number.isFinite(sample))) {
-    throw new Error(`Discord RTT row ${index} has invalid rtt.warmSamples`);
+  if (!row.rtt.warmSamples.every(Number.isFinite)) {
+    throw new Error(`${label} has invalid rtt.warmSamples`);
   }
-  assertRttSources(row, index, "Discord RTT row");
-  assertResources(row, index, "Discord RTT row");
 }
 
-function assertRttSources(row, index, label) {
+const RESOURCE_METRICS = ["maxRssKb", "elapsedSeconds", ...GATEWAY_RSS_METRIC_NAMES];
+
+function assertRttSources(row, label) {
   if (row.rtt?.sources === undefined) {
     return;
   }
@@ -59,33 +41,26 @@ function assertRttSources(row, index, label) {
     !Array.isArray(row.rtt.sources) ||
     row.rtt.sources.some((source) => typeof source !== "string" || !source.trim())
   ) {
-    throw new Error(`${label} ${index} has invalid rtt.sources`);
+    throw new Error(`${label} has invalid rtt.sources`);
   }
 }
 
-function assertResources(row, index, label) {
+function assertResources(row, label) {
   if (row.resources === undefined) {
     return;
   }
   if (typeof row.resources !== "object" || row.resources === null || Array.isArray(row.resources)) {
-    throw new Error(`${label} ${index} has invalid resources`);
+    throw new Error(`${label} has invalid resources`);
   }
-  for (const samplesName of [
-    "maxRssKbSamples",
-    "elapsedSecondsSamples",
-    "gatewayProcessRssStartBytesSamples",
-    "gatewayProcessRssEndBytesSamples",
-    "gatewayProcessRssDeltaBytesSamples",
-    "gatewayProcessRssPeakBytesSamples",
-    "gatewayProcessRssPeakDeltaBytesSamples",
-  ]) {
+  for (const metric of RESOURCE_METRICS) {
+    const samplesName = `${metric}Samples`;
     const samples = row.resources[samplesName];
     if (
       samples !== undefined &&
       (!Array.isArray(samples) ||
         samples.some((sample) => typeof sample !== "number" || !Number.isFinite(sample)))
     ) {
-      throw new Error(`${label} ${index} has invalid resources.${samplesName}`);
+      throw new Error(`${label} has invalid resources.${samplesName}`);
     }
   }
   if (row.resources.measurement !== undefined) {
@@ -94,64 +69,33 @@ function assertResources(row, index, label) {
       row.resources.measurement === null ||
       Array.isArray(row.resources.measurement)
     ) {
-      throw new Error(`${label} ${index} has invalid resources.measurement`);
+      throw new Error(`${label} has invalid resources.measurement`);
     }
     for (const fieldName of ["kind", "scope", "command"]) {
       const value = row.resources.measurement[fieldName];
       if (value !== undefined && typeof value !== "string") {
-        throw new Error(`${label} ${index} has invalid resources.measurement.${fieldName}`);
+        throw new Error(`${label} has invalid resources.measurement.${fieldName}`);
       }
     }
   }
-  for (const [metricName, stats] of Object.entries({
-    maxRssKb: row.resources.maxRssKb,
-    elapsedSeconds: row.resources.elapsedSeconds,
-    gatewayProcessRssStartBytes: row.resources.gatewayProcessRssStartBytes,
-    gatewayProcessRssEndBytes: row.resources.gatewayProcessRssEndBytes,
-    gatewayProcessRssDeltaBytes: row.resources.gatewayProcessRssDeltaBytes,
-    gatewayProcessRssPeakBytes: row.resources.gatewayProcessRssPeakBytes,
-    gatewayProcessRssPeakDeltaBytes: row.resources.gatewayProcessRssPeakDeltaBytes,
-  })) {
+  for (const metricName of RESOURCE_METRICS) {
+    const stats = row.resources[metricName];
     if (stats === undefined) {
       continue;
     }
     if (typeof stats !== "object" || stats === null || Array.isArray(stats)) {
-      throw new Error(`${label} ${index} has invalid resources.${metricName}`);
+      throw new Error(`${label} has invalid resources.${metricName}`);
     }
     for (const statName of ["avg", "p50", "p95", "max"]) {
       const value = stats[statName];
       if (value !== undefined && (typeof value !== "number" || !Number.isFinite(value))) {
-        throw new Error(`${label} ${index} has invalid resources.${metricName}.${statName}`);
+        throw new Error(`${label} has invalid resources.${metricName}.${statName}`);
       }
     }
   }
 }
 
-function assertChannelRttRun(row, index) {
-  if (typeof row !== "object" || row === null) {
-    throw new Error(`Channel RTT row ${index} must be an object`);
-  }
-  if (typeof row.channel?.id !== "string") {
-    throw new Error(`Channel RTT row ${index} missing channel.id`);
-  }
-  if (typeof row.channel?.label !== "string") {
-    throw new Error(`Channel RTT row ${index} missing channel.label`);
-  }
-  if (typeof row.channel?.scenario !== "string") {
-    throw new Error(`Channel RTT row ${index} missing channel.scenario`);
-  }
-  if (typeof row.package?.spec !== "string") {
-    throw new Error(`Channel RTT row ${index} missing package.spec`);
-  }
-  if (typeof row.package?.version !== "string") {
-    throw new Error(`Channel RTT row ${index} missing package.version`);
-  }
-  if (typeof row.run?.id !== "string") {
-    throw new Error(`Channel RTT row ${index} missing run.id`);
-  }
-  if (row.run.status !== "pass" && row.run.status !== "fail") {
-    throw new Error(`Channel RTT row ${index} has invalid run.status`);
-  }
+function assertPolling(row, index) {
   if (row.polling !== undefined) {
     if (typeof row.polling !== "object" || row.polling === null || Array.isArray(row.polling)) {
       throw new Error(`Channel RTT row ${index} has invalid polling`);
@@ -174,92 +118,43 @@ function assertChannelRttRun(row, index) {
       throw new Error(`Channel RTT row ${index} has invalid polling.maxAttempts`);
     }
   }
-  if (!Array.isArray(row.rtt?.warmSamples)) {
-    throw new Error(`Channel RTT row ${index} missing rtt.warmSamples`);
-  }
-  if (row.rtt.warmSamples.some((sample) => typeof sample !== "number" || !Number.isFinite(sample))) {
-    throw new Error(`Channel RTT row ${index} has invalid rtt.warmSamples`);
-  }
-  assertRttSources(row, index, "Channel RTT row");
-  assertResources(row, index, "Channel RTT row");
 }
 
-function assertSurfaceRttRun(row, index) {
-  if (typeof row !== "object" || row === null) {
-    throw new Error(`Surface RTT row ${index} must be an object`);
-  }
-  if (typeof row.surface?.id !== "string") {
-    throw new Error(`Surface RTT row ${index} missing surface.id`);
-  }
-  if (typeof row.surface?.label !== "string") {
-    throw new Error(`Surface RTT row ${index} missing surface.label`);
-  }
-  if (typeof row.surface?.scenario !== "string") {
-    throw new Error(`Surface RTT row ${index} missing surface.scenario`);
-  }
-  if (typeof row.package?.spec !== "string") {
-    throw new Error(`Surface RTT row ${index} missing package.spec`);
-  }
-  if (typeof row.package?.version !== "string") {
-    throw new Error(`Surface RTT row ${index} missing package.version`);
-  }
-  if (typeof row.run?.id !== "string") {
-    throw new Error(`Surface RTT row ${index} missing run.id`);
-  }
-  if (row.run.status !== "pass" && row.run.status !== "fail") {
-    throw new Error(`Surface RTT row ${index} has invalid run.status`);
-  }
-  if (
-    row.surface.id === "rpc" &&
-    (row.surface.scenario === "channel-rtt-backfill" ||
-      row.mode?.source === "channel-rtt-backfill")
-  ) {
-    throw new Error(`Surface RTT row ${index}: RPC rows must use native Gateway measurements`);
-  }
-  if (!Array.isArray(row.rtt?.warmSamples)) {
-    throw new Error(`Surface RTT row ${index} missing rtt.warmSamples`);
-  }
-  if (row.rtt.warmSamples.some((sample) => typeof sample !== "number" || !Number.isFinite(sample))) {
-    throw new Error(`Surface RTT row ${index} has invalid rtt.warmSamples`);
-  }
-  assertRttSources(row, index, "Surface RTT row");
-  assertResources(row, index, "Surface RTT row");
-}
-
-function validateRows(rows, label, assertRow) {
+function validateRows(rows, family, target) {
   const seen = new Set();
   rows.forEach((row, index) => {
-    assertRow(row, index + 1);
+    const label = family === "RTT" ? `row ${index + 1}` : `${family} row ${index + 1}`;
+    assertRun(row, label, target);
+    if (target === "channel") assertPolling(row, index + 1);
+    if (
+      target === "surface" &&
+      row.surface.id === "rpc" &&
+      (row.surface.scenario === "channel-rtt-backfill" || row.mode?.source === "channel-rtt-backfill")
+    ) {
+      throw new Error(`${label}: RPC rows must use native Gateway measurements`);
+    }
+    if (family === "RTT") {
+      if (row.rtt?.warmSamples !== undefined && !Array.isArray(row.rtt.warmSamples)) {
+        throw new Error(`${label} has invalid rtt.warmSamples`);
+      }
+    } else {
+      assertSamples(row, label);
+    }
+    assertRttSources(row, label);
+    assertResources(row, label);
     if (seen.has(row.run.id)) {
-      throw new Error(`duplicate ${label} run id: ${row.run.id}`);
+      throw new Error(`duplicate ${family} run id: ${row.run.id}`);
     }
     seen.add(row.run.id);
   });
-  process.stdout.write(`ok: ${rows.length} ${label} rows\n`);
-}
-
-async function validateChannelRttRows() {
-  const rows = await readChannelRttRows();
-  const seen = new Set();
-  rows.forEach((row, index) => {
-    assertChannelRttRun(row, index + 1);
-    if (seen.has(row.run.id)) {
-      throw new Error(`duplicate Channel RTT run id: ${row.run.id}`);
-    }
-    seen.add(row.run.id);
-  });
-  process.stdout.write(`ok: ${rows.length} Channel RTT rows\n`);
-}
-
-async function validateSurfaceRttRows() {
-  validateRows(await readSurfaceRttRows(), "Surface RTT", assertSurfaceRttRun);
+  process.stdout.write(`ok: ${rows.length} ${family} rows\n`);
 }
 
 async function main() {
-  validateRows(await readChannelRows("telegram"), "RTT", assertRun);
-  validateRows(await readChannelRows("discord"), "Discord RTT", assertDiscordRttRun);
-  await validateChannelRttRows();
-  await validateSurfaceRttRows();
+  validateRows(await readChannelRows("telegram"), "RTT");
+  validateRows(await readChannelRows("discord"), "Discord RTT");
+  validateRows(await readChannelRttRows(), "Channel RTT", "channel");
+  validateRows(await readAllSurfaceRows(), "Surface RTT", "surface");
 }
 
 main().catch((error) => {

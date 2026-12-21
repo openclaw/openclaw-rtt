@@ -11,8 +11,9 @@ const execFileAsync = promisify(execFile);
 const REPO_ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), "..");
 const VALIDATE_SCRIPT = path.join(REPO_ROOT, "scripts/validate.mjs");
 
-test("rejects channel-derived rows in the RPC metric", async () => {
+test("rejects channel-derived rows in the RPC metric", async (t) => {
   const workspace = await fs.mkdtemp(path.join(os.tmpdir(), "openclaw-rtt-validate-test-"));
+  t.after(() => fs.rm(workspace, { recursive: true, force: true }));
   const dataPath = path.join(workspace, "data/surfaces/rpc/2026.7.2-beta.5.jsonl");
   await fs.mkdir(path.dirname(dataPath), { recursive: true });
   await fs.writeFile(
@@ -35,3 +36,32 @@ test("rejects channel-derived rows in the RPC metric", async () => {
     /RPC rows must use native Gateway measurements/u,
   );
 });
+
+for (const [folder, target, label] of [
+  ["channels/discord", {}, "Discord RTT row"],
+  ["channels/slack", { channel: { id: "slack", label: "Slack", scenario: "slack-canary" } }, "Channel RTT row"],
+  ["surfaces/rpc", { surface: { id: "rpc", label: "RPC", scenario: "rpc-gateway-smoke" } }, "Surface RTT row"],
+]) {
+  test(`validates warm samples and gateway RSS for ${folder}`, async (t) => {
+    const cwd = await fs.mkdtemp(path.join(os.tmpdir(), "rtt-validation-"));
+    t.after(() => fs.rm(cwd, { recursive: true, force: true }));
+    const dir = path.join(cwd, "data", folder);
+    await fs.mkdir(dir, { recursive: true });
+    const row = {
+      ...target,
+      package: { spec: "openclaw@main", version: "test" },
+      run: { id: "run", status: "pass" },
+      rtt: { warmSamples: ["5"] },
+    };
+    const check = async () => {
+      await fs.writeFile(path.join(dir, "test.jsonl"), JSON.stringify(row));
+      await execFileAsync(process.execPath, [VALIDATE_SCRIPT], { cwd });
+    };
+    await assert.rejects(check(), new RegExp(`${label} 1 has invalid rtt.warmSamples`));
+    row.rtt.warmSamples = [5];
+    row.resources = { gatewayProcessRssDeltaBytes: { p95: "1" } };
+    await assert.rejects(check(), /invalid resources\.gatewayProcessRssDeltaBytes\.p95/u);
+    row.resources.gatewayProcessRssDeltaBytes.p95 = -1;
+    await check();
+  });
+}
