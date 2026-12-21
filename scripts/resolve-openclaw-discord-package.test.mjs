@@ -1,25 +1,17 @@
 import assert from "node:assert/strict";
 import { execFile } from "node:child_process";
-import fs from "node:fs/promises";
-import os from "node:os";
 import path from "node:path";
 import { fileURLToPath } from "node:url";
 import { promisify } from "node:util";
 import test from "node:test";
+import { writeJsonl } from "./channel-storage.mjs";
+import { makeWorkspace } from "./test-workspace.mjs";
+import { parseOutputs, withResources, writeFakeNpm } from "./release-fixtures.mjs";
 import { OPENCLAW_QA_HARNESS_SHA } from "./openclaw-qa-harness.mjs";
 
 const execFileAsync = promisify(execFile);
 const REPO_ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), "..");
 const RESOLVE_SCRIPT = path.join(REPO_ROOT, "scripts/resolve-openclaw-discord-package.mjs");
-
-async function makeWorkspace() {
-  return await fs.mkdtemp(path.join(os.tmpdir(), "openclaw-rtt-discord-resolve-test-"));
-}
-
-async function writeJsonl(pathname, rows) {
-  await fs.mkdir(path.dirname(pathname), { recursive: true });
-  await fs.writeFile(pathname, `${rows.map((row) => JSON.stringify(row)).join("\n")}\n`);
-}
 
 function releaseRow(version, source, status = "pass") {
   return {
@@ -32,51 +24,6 @@ function releaseRow(version, source, status = "pass") {
     },
     rtt: { warmSamples: [1000, 2000], p50Ms: 1000, p95Ms: 2000 },
   };
-}
-
-function withResources(row) {
-  return {
-    ...row,
-    resources: {
-      maxRssKbSamples: [204800],
-      elapsedSecondsSamples: [10],
-      maxRssKb: { avg: 204800, p50: 204800, p95: 204800, max: 204800 },
-      elapsedSeconds: { avg: 10, p50: 10, p95: 10, max: 10 },
-    },
-  };
-}
-
-async function writeFakeNpm(workspace, versions) {
-  const binDir = path.join(workspace, "bin");
-  await fs.mkdir(binDir, { recursive: true });
-  const npmPath = path.join(binDir, "npm");
-  await fs.writeFile(
-    npmPath,
-    [
-      "#!/usr/bin/env node",
-      "const args = process.argv.slice(2).join(' ');",
-      "if (args !== 'view openclaw versions --json') {",
-      "  console.error(`unexpected npm args: ${args}`);",
-      "  process.exit(1);",
-      "}",
-      `process.stdout.write(${JSON.stringify(JSON.stringify(versions))});`,
-      "",
-    ].join("\n"),
-  );
-  await fs.chmod(npmPath, 0o755);
-  return binDir;
-}
-
-function parseOutputs(stdout) {
-  return Object.fromEntries(
-    stdout
-      .split("\n")
-      .filter(Boolean)
-      .map((line) => {
-        const index = line.indexOf("=");
-        return [line.slice(0, index), line.slice(index + 1)];
-      }),
-  );
 }
 
 test("queues missing Discord releases from the Telegram baseline", async () => {

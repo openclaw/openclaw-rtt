@@ -1,28 +1,20 @@
-import { execFile } from "node:child_process";
-import fs from "node:fs/promises";
-import { promisify } from "node:util";
+import { readChannelRows } from "./channel-storage.mjs";
+import {
+  npmVersions,
+  readListEnv,
+  readPositiveIntegerEnv,
+  requestedVersions,
+  writeOutput,
+} from "./release-inputs.mjs";
 import { resolveChannelRttChannel } from "./channel-rtt-config.mjs";
 import {
   compareOpenClawVersions,
   isStableOpenClawVersion,
   parseOpenClawVersion,
 } from "./openclaw-version.mjs";
-import { readRows } from "./read-rows.mjs";
 import { channelReleaseSkipReason } from "./release-gap-reasons.mjs";
 
-const execFileAsync = promisify(execFile);
 const TELEGRAM_CHANNEL = resolveChannelRttChannel("telegram");
-
-async function npmVersions() {
-  const { stdout } = await execFileAsync("npm", ["view", "openclaw", "versions", "--json"], {
-    timeout: 30_000,
-  });
-  const parsed = JSON.parse(stdout);
-  if (!Array.isArray(parsed)) {
-    throw new Error("npm view openclaw versions --json must return an array.");
-  }
-  return parsed;
-}
 
 function latestMeasuredStable(rows) {
   const latestStable = rows
@@ -56,59 +48,6 @@ function successfulReleaseRows(rows) {
   return releaseRows(rows).filter((row) => row.run?.status === "pass");
 }
 
-function readPositiveIntegerEnv(name) {
-  const value = process.env[name];
-  if (!value) {
-    return undefined;
-  }
-  if (!/^[1-9][0-9]*$/u.test(value)) {
-    throw new Error(`${name} must be a positive integer.`);
-  }
-  return Number(value);
-}
-
-function readVersionSetEnv(name) {
-  const value = process.env[name];
-  if (!value) {
-    return new Set();
-  }
-  return new Set(
-    value
-      .split(/[\s,]+/u)
-      .map((part) => part.trim())
-      .filter(Boolean),
-  );
-}
-
-function readRequestedVersionsEnv(name) {
-  const value = process.env[name];
-  if (!value) {
-    return [];
-  }
-  const versions = [
-    ...new Set(
-      value
-        .split(/[\s,]+/u)
-        .map((part) => part.trim())
-        .filter(Boolean),
-    ),
-  ];
-  for (const version of versions) {
-    if (!parseOpenClawVersion(version)) {
-      throw new Error(`${name} contains unsupported OpenClaw version: ${version}`);
-    }
-  }
-  return versions;
-}
-
-function writeOutput(values) {
-  const lines = Object.entries(values).map(([key, value]) => `${key}=${value}`);
-  if (process.env.GITHUB_OUTPUT) {
-    return fs.appendFile(process.env.GITHUB_OUTPUT, `${lines.join("\n")}\n`);
-  }
-  process.stdout.write(`${lines.join("\n")}\n`);
-}
-
 function isMeasurableRelease(pkg) {
   const skipReason = channelReleaseSkipReason(TELEGRAM_CHANNEL, pkg.version);
   if (!skipReason) {
@@ -118,15 +57,15 @@ function isMeasurableRelease(pkg) {
   return false;
 }
 
-const rows = await readRows();
+const rows = await readChannelRows("telegram");
 const anchor = latestMeasuredStable(rows);
-const requestedVersions = readRequestedVersionsEnv("INPUT_VERSIONS");
+const requested = requestedVersions();
 const rssBackfill = process.env.INPUT_RSS_BACKFILL === "true";
 const rssBackfillLimit = readPositiveIntegerEnv("INPUT_RSS_BACKFILL_LIMIT");
-const rssBackfillSkipVersions = readVersionSetEnv("INPUT_RSS_BACKFILL_SKIP_VERSIONS");
+const rssBackfillSkipVersions = new Set(readListEnv("INPUT_RSS_BACKFILL_SKIP_VERSIONS"));
 let queue;
-if (requestedVersions.length > 0) {
-  queue = requestedVersions
+if (requested.length > 0) {
+  queue = requested
     .map((version) => ({ version, spec: `openclaw@${version}` }))
     .filter(isMeasurableRelease)
     .sort((left, right) => compareOpenClawVersions(left.version, right.version));
@@ -142,7 +81,6 @@ if (requestedVersions.length > 0) {
     successfulReleaseRows(rows).map((row) => `${row.package.spec}\0${row.package.version}`),
   );
   queue = (await npmVersions())
-    .filter((version) => typeof version === "string" && parseOpenClawVersion(version))
     .filter((version) => compareOpenClawVersions(version, anchor) > 0)
     .map((version) => ({ version, spec: `openclaw@${version}` }))
     .filter(isMeasurableRelease)
@@ -159,7 +97,7 @@ await writeOutput({
   rss_backfill: rssBackfill ? "true" : "false",
   reason:
     queue.length > 0
-      ? requestedVersions.length > 0
+      ? requested.length > 0
         ? "requested-release-versions"
         : rssBackfill
         ? "release-rss-backfill"
