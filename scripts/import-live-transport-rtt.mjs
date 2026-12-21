@@ -5,11 +5,17 @@ import {
   channelResultPath,
   existingChannelRunIds,
 } from "./channel-storage.mjs";
+import { resolveChannelRttChannel } from "./channel-rtt-config.mjs";
 import {
-  channelRttRunsDir,
-  resolveChannelRttChannel,
-} from "./channel-rtt-config.mjs";
-import { aggregateResources } from "./resource-metrics.mjs";
+  buildRunId,
+  extractObservedRtt,
+  readJson,
+  requireNumber,
+  requireObject,
+  requireString,
+  sampleResources,
+  summarizeSamples,
+} from "./sample-data.mjs";
 
 function usage() {
   return [
@@ -61,27 +67,6 @@ function parseArgs(argv) {
     throw new Error(usage());
   }
   return args;
-}
-
-function requireObject(value, label) {
-  if (typeof value !== "object" || value === null || Array.isArray(value)) {
-    throw new Error(`${label} must be an object.`);
-  }
-  return value;
-}
-
-function requireString(value, label) {
-  if (typeof value !== "string" || value.trim().length === 0) {
-    throw new Error(`${label} must be a non-empty string.`);
-  }
-  return value;
-}
-
-function requireNumber(value, label) {
-  if (typeof value !== "number" || !Number.isFinite(value)) {
-    throw new Error(`${label} must be a finite number.`);
-  }
-  return value;
 }
 
 function validateSummary(value) {
@@ -168,44 +153,6 @@ async function normalizeEvidenceSummary(value, scenarioId, summaryPath) {
   };
 }
 
-function safeRunLabel(input) {
-  return input.replace(/[^a-zA-Z0-9.-]+/gu, "_").replace(/^_+|_+$/gu, "");
-}
-
-function quantile(sorted, q) {
-  if (sorted.length === 0) {
-    return undefined;
-  }
-  const index = Math.min(sorted.length - 1, Math.max(0, Math.ceil(sorted.length * q) - 1));
-  return sorted[index];
-}
-
-function stats(samples) {
-  const sorted = [...samples].sort((left, right) => left - right);
-  const total = sorted.reduce((sum, value) => sum + value, 0);
-  return {
-    avgMs: sorted.length ? total / sorted.length : undefined,
-    p50Ms: quantile(sorted, 0.5),
-    p95Ms: quantile(sorted, 0.95),
-    maxMs: sorted.at(-1),
-  };
-}
-
-function numericStats(samples) {
-  const sorted = [...samples].sort((left, right) => left - right);
-  const total = sorted.reduce((sum, value) => sum + value, 0);
-  return {
-    avg: sorted.length ? total / sorted.length : undefined,
-    p50: quantile(sorted, 0.5),
-    p95: quantile(sorted, 0.95),
-    max: sorted.at(-1),
-  };
-}
-
-async function readJson(pathname) {
-  return JSON.parse(await fs.readFile(pathname, "utf8"));
-}
-
 async function readSampleEntries(samplesPath) {
   const text = await fs.readFile(samplesPath, "utf8");
   return text
@@ -218,29 +165,6 @@ async function readSampleEntries(samplesPath) {
       }
       return { summaryPath, observedMessagesPath, resourceMetricsPath };
     });
-}
-
-function extractObservedRtt(observedMessages, scenarioId) {
-  if (!Array.isArray(observedMessages)) {
-    throw new Error("observed messages must be an array.");
-  }
-  const matched = observedMessages.find(
-    (message) =>
-      message?.scenarioId === scenarioId &&
-      message?.matchedScenario === true &&
-      typeof message.triggerTimestamp === "string" &&
-      typeof message.timestamp === "string",
-  );
-  if (!matched) {
-    return undefined;
-  }
-  const sentAtMs = Date.parse(matched.triggerTimestamp);
-  const repliedAtMs = Date.parse(matched.timestamp);
-  if (!Number.isFinite(sentAtMs) || !Number.isFinite(repliedAtMs)) {
-    return undefined;
-  }
-  const rttMs = Math.max(0, Math.round(repliedAtMs - sentAtMs));
-  return Number.isFinite(rttMs) ? rttMs : undefined;
 }
 
 function extractScenarioMeasurement(scenario) {
@@ -355,54 +279,6 @@ async function loadQaSuiteCompanion(entry, summaryPath) {
   return { runBounds, rttMs: matches.length === 1 ? matches[0] : undefined };
 }
 
-async function readResourceMetrics(pathname) {
-  if (!pathname) {
-    return {};
-  }
-  const text = await fs.readFile(path.resolve(pathname), "utf8");
-  const metrics = {};
-  for (const line of text.split("\n")) {
-    const [key, value] = line.split("=");
-    if (!key || value === undefined) {
-      continue;
-    }
-    const numeric = Number(value);
-    if (Number.isFinite(numeric)) {
-      metrics[key] = numeric;
-    }
-  }
-  return metrics;
-}
-
-function readAttemptCount(value) {
-  if (value === undefined) {
-    return 1;
-  }
-  if (!Number.isInteger(value) || value < 1) {
-    throw new Error("resource metrics attempts must be a positive integer.");
-  }
-  return value;
-}
-
-function extractGatewayResourceMetrics(summary) {
-  const metrics = summary.metrics;
-  if (!metrics || typeof metrics !== "object" || Array.isArray(metrics)) {
-    return {};
-  }
-  return Object.fromEntries(
-    [
-      "gatewayProcessRssStartBytes",
-      "gatewayProcessRssEndBytes",
-      "gatewayProcessRssDeltaBytes",
-      "gatewayProcessRssPeakBytes",
-      "gatewayProcessRssPeakDeltaBytes",
-    ].flatMap((metricName) => {
-      const value = metrics[metricName];
-      return typeof value === "number" && Number.isFinite(value) ? [[metricName, value]] : [];
-    }),
-  );
-}
-
 function selectScenario(summary, scenarioId) {
   const scenario = summary.scenarios.find((item) => item?.id === scenarioId);
   if (!scenario) {
@@ -437,21 +313,10 @@ async function readSample(entry, index, scenarioId) {
     rttMs = normalized.companionRttMs;
     rttSource = "qa-suite-details";
   }
-  const resourceMetrics = await readResourceMetrics(entry.resourceMetricsPath);
-  const attempts = readAttemptCount(resourceMetrics.attempts);
   return {
     index,
     summary,
-    attempts,
-    resources: {
-      ...(resourceMetrics.max_rss_kb === undefined
-        ? {}
-        : { maxRssKb: resourceMetrics.max_rss_kb }),
-      ...(resourceMetrics.elapsed_seconds === undefined
-        ? {}
-        : { elapsedSeconds: resourceMetrics.elapsed_seconds }),
-      ...extractGatewayResourceMetrics(summary),
-    },
+    ...(await sampleResources(entry.resourceMetricsPath, summary)),
     scenario: {
       details: scenario.details,
       id: scenario.id,
@@ -462,16 +327,6 @@ async function readSample(entry, index, scenarioId) {
       title: scenario.title,
     },
   };
-}
-
-function buildRunId(startedAt, channelId, scenarioId, spec) {
-  return [
-    startedAt.replaceAll(":", "").replaceAll(".", ""),
-    safeRunLabel(spec),
-    safeRunLabel(channelId),
-    safeRunLabel(scenarioId),
-    "rtt",
-  ].join("-");
 }
 
 async function main() {
@@ -506,29 +361,7 @@ async function main() {
     throw new Error(`Channel RTT run already imported: ${runId}`);
   }
 
-  const warmSamples = samples.flatMap((sample) =>
-    sample.scenario.status === "pass" ? [sample.scenario.rttMs] : [],
-  );
-  const resources =
-    aggregateResources(samples.map((sample) => sample.resources), {
-      kind: "process-max-rss",
-      scope: "qa-command",
-      command: `pnpm openclaw qa ${channel.command}`,
-    }) ?? {
-      measurement: {
-        kind: "process-max-rss",
-        scope: "qa-command",
-        command: `pnpm openclaw qa ${channel.command}`,
-      },
-      maxRssKbSamples: [],
-      elapsedSecondsSamples: [],
-      maxRssKb: numericStats([]),
-      elapsedSeconds: numericStats([]),
-    };
-  const attemptSamples = samples.map((sample) => sample.attempts);
-  const retryCount = attemptSamples.reduce((total, attempts) => total + Math.max(0, attempts - 1), 0);
-  const failedSamples = samples.length - warmSamples.length;
-  const runDir = path.join(channelRttRunsDir(channel.id), runId);
+  const stats = summarizeSamples(samples, `pnpm openclaw qa ${channel.command}`);
   const resultPath = channelResultPath(channel.id, runId);
   const result = {
     channel: {
@@ -545,44 +378,17 @@ async function main() {
       startedAt,
       finishedAt,
       durationMs: finishedAtMs - startedAtMs,
-      status: failedSamples === 0 ? "pass" : "fail",
+      status: stats.rtt.failedSamples === 0 ? "pass" : "fail",
     },
-    polling: {
-      attemptSamples,
-      retryCount,
-      maxAttempts: Math.max(...attemptSamples),
-    },
+    polling: stats.polling,
     mode: {
       providerMode: args.providerMode,
       credentialSource: samples[0].summary.credentials?.source,
       credentialRole: samples[0].summary.credentials?.role,
     },
-    rtt: {
-      warmSamples,
-      failedSamples,
-      sources: [
-        ...new Set(
-          samples
-            .filter((sample) => sample.scenario.status === "pass")
-            .flatMap((sample) => (sample.scenario.rttSource ? [sample.scenario.rttSource] : [])),
-        ),
-      ],
-      ...stats(warmSamples),
-    },
-    resources,
-    samples: samples.map((sample) => ({
-      index: sample.index,
-      status: sample.scenario.status,
-      attempts: sample.attempts,
-      ...(sample.scenario.rttMs === undefined ? {} : { rttMs: sample.scenario.rttMs }),
-      ...(sample.scenario.rttSource ? { rttSource: sample.scenario.rttSource } : {}),
-      ...(sample.scenario.rttMeasurement ? { rttMeasurement: sample.scenario.rttMeasurement } : {}),
-      ...(sample.resources.maxRssKb === undefined ? {} : { maxRssKb: sample.resources.maxRssKb }),
-      ...(sample.resources.elapsedSeconds === undefined
-        ? {}
-        : { elapsedSeconds: sample.resources.elapsedSeconds }),
-      ...(sample.scenario.details ? { details: sample.scenario.details } : {}),
-    })),
+    rtt: stats.rtt,
+    resources: stats.resources,
+    samples: stats.samples,
     artifacts: {
       resultPath,
     },
@@ -592,7 +398,7 @@ async function main() {
     throw new Error(`Channel RTT run failed: ${runId}`);
   }
 
-  await fs.mkdir(runDir, { recursive: true });
+  await fs.mkdir(path.dirname(resultPath), { recursive: true });
   await fs.writeFile(resultPath, `${JSON.stringify(result, null, 2)}\n`);
   await appendChannelRow(channel.id, result);
   process.stdout.write(`imported ${runId}\n`);

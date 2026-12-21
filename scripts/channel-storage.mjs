@@ -1,14 +1,14 @@
 import fs from "node:fs/promises";
 import path from "node:path";
 
-export const CHANNEL_DATA_DIR = "data/channels";
-export const CHANNEL_RUNS_DIR = "runs";
+const CHANNEL_DATA_DIR = "data/channels";
+const CHANNEL_RUNS_DIR = "runs";
 
-export function channelDataDir(channelId) {
+function channelDataDir(channelId) {
   return path.join(CHANNEL_DATA_DIR, channelId);
 }
 
-export function channelVersionKey(version) {
+function channelVersionKey(version) {
   if (typeof version !== "string" || version.trim().length === 0) {
     throw new Error("channel data version key must be a non-empty string.");
   }
@@ -19,12 +19,8 @@ export function channelDataPath(channelId, version) {
   return path.join(channelDataDir(channelId), `${channelVersionKey(version)}.jsonl`);
 }
 
-export function channelRunsDir(channelId) {
-  return path.join(CHANNEL_RUNS_DIR, channelId);
-}
-
 export function channelResultPath(channelId, runId) {
-  return path.join(channelRunsDir(channelId), runId, "result.json");
+  return path.join(CHANNEL_RUNS_DIR, channelId, runId, "result.json");
 }
 
 export function compareStartedAt(left, right) {

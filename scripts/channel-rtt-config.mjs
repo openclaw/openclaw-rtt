@@ -1,6 +1,4 @@
-import { channelDataPath, channelRunsDir } from "./channel-storage.mjs";
-
-export const CHANNEL_RTT_CHANNELS = {
+const CHANNEL_RTT_CHANNELS = {
   discord: {
     command: "discord",
     defaultScenario: "discord-canary",
@@ -58,12 +56,4 @@ export function resolveChannelRttChannel(id) {
     throw new Error(`Unknown channel RTT channel: ${id}. Known channels: ${known}`);
   }
   return { id, ...channel };
-}
-
-export function channelRttDataPath(channelId, version) {
-  return channelDataPath(channelId, version);
-}
-
-export function channelRttRunsDir(channelId) {
-  return channelRunsDir(channelId);
 }

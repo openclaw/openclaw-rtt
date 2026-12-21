@@ -5,6 +5,7 @@ import path from "node:path";
 import { spawn } from "node:child_process";
 import { performance } from "node:perf_hooks";
 import { pathToFileURL } from "node:url";
+import { rttStats } from "./resource-metrics.mjs";
 import { stopGateway } from "./stop-gateway.mjs";
 import { waitForReady } from "./wait-for-ready.mjs";
 
@@ -70,23 +71,10 @@ function parseArgs(argv) {
   return args;
 }
 
-function quantile(sorted, q) {
-  if (sorted.length === 0) {
-    return undefined;
-  }
-  const index = Math.min(sorted.length - 1, Math.max(0, Math.ceil(sorted.length * q) - 1));
-  return sorted[index];
-}
-
 function stats(samples) {
-  const sorted = [...samples].sort((left, right) => left - right);
-  const total = sorted.reduce((sum, value) => sum + value, 0);
-  return {
-    avgMs: sorted.length ? Math.round(total / sorted.length) : undefined,
-    p50Ms: quantile(sorted, 0.5),
-    p95Ms: quantile(sorted, 0.95),
-    maxMs: sorted.at(-1),
-  };
+  const result = rttStats(samples);
+  if (result.avgMs !== undefined) result.avgMs = Math.round(result.avgMs);
+  return result;
 }
 
 async function findFreePort() {

@@ -1,6 +1,4 @@
-import { surfaceDataPath, surfaceRunsDir } from "./surface-storage.mjs";
-
-export const SURFACE_RTT_SURFACES = {
+const SURFACE_RTT_SURFACES = {
   rpc: {
     command: "node --import tsx ../openclaw-rtt/scripts/measure-rpc-rtt.mjs --output-dir <dir>",
     defaultScenario: "rpc-gateway-smoke",
@@ -26,12 +24,4 @@ export function resolveSurfaceRttSurface(id) {
     throw new Error(`Unknown RTT surface: ${id}. Known surfaces: ${known}`);
   }
   return { id, ...surface };
-}
-
-export function surfaceRttDataPath(surfaceId, version) {
-  return surfaceDataPath(surfaceId, version);
-}
-
-export function surfaceRttRunsDir(surfaceId) {
-  return surfaceRunsDir(surfaceId);
 }
