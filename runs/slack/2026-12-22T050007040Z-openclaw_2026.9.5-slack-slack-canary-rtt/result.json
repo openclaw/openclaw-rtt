@@ -1,0 +1,71 @@
+{
+  "channel": {
+    "id": "slack",
+    "label": "Slack",
+    "scenario": "slack-canary"
+  },
+  "package": {
+    "spec": "openclaw@2026.9.5",
+    "version": "2026.9.5"
+  },
+  "run": {
+    "id": "2026-12-22T050007040Z-openclaw_2026.9.5-slack-slack-canary-rtt",
+    "startedAt": "2026-12-22T05:00:07.040Z",
+    "finishedAt": "2026-12-22T05:09:21.914Z",
+    "durationMs": 554874,
+    "status": "fail"
+  },
+  "polling": {
+    "attemptSamples": [
+      3
+    ],
+    "retryCount": 2,
+    "maxAttempts": 3
+  },
+  "mode": {
+    "providerMode": "mock-openai"
+  },
+  "rtt": {
+    "warmSamples": [],
+    "failedSamples": 1,
+    "sources": []
+  },
+  "resources": {
+    "measurement": {
+      "kind": "process-max-rss",
+      "scope": "qa-command",
+      "command": "pnpm openclaw qa slack"
+    },
+    "maxRssKbSamples": [
+      5825936
+    ],
+    "elapsedSecondsSamples": [
+      207.34
+    ],
+    "maxRssKb": {
+      "avg": 5825936,
+      "p50": 5825936,
+      "p95": 5825936,
+      "max": 5825936
+    },
+    "elapsedSeconds": {
+      "avg": 207.34,
+      "p50": 207.34,
+      "p95": 207.34,
+      "max": 207.34
+    }
+  },
+  "samples": [
+    {
+      "index": 1,
+      "status": "fail",
+      "attempts": 3,
+      "maxRssKb": 5825936,
+      "elapsedSeconds": 207.34,
+      "details": "QA command exited with status 1 after producing a missing summary."
+    }
+  ],
+  "artifacts": {
+    "resultPath": "runs/slack/2026-12-22T050007040Z-openclaw_2026.9.5-slack-slack-canary-rtt/result.json"
+  }
+}
