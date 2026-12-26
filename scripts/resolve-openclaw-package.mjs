@@ -1,9 +1,11 @@
 import { readChannelRows } from "./channel-storage.mjs";
 import {
+  isInReleaseWindow,
   npmVersions,
   readListEnv,
   readPositiveIntegerEnv,
   requestedVersions,
+  scheduledReleaseBatch,
   writeOutput,
 } from "./release-inputs.mjs";
 import { resolveChannelRttChannel } from "./channel-rtt-config.mjs";
@@ -81,11 +83,12 @@ if (requested.length > 0) {
     successfulReleaseRows(rows).map((row) => `${row.package.spec}\0${row.package.version}`),
   );
   queue = (await npmVersions())
-    .filter((version) => compareOpenClawVersions(version, anchor) > 0)
+    .filter((version) => isInReleaseWindow(version, anchor))
     .map((version) => ({ version, spec: `openclaw@${version}` }))
     .filter(isMeasurableRelease)
     .filter((pkg) => !measured.has(`${pkg.spec}\0${pkg.version}`))
     .sort((left, right) => compareOpenClawVersions(left.version, right.version));
+  queue = scheduledReleaseBatch(queue, anchor, rows);
 }
 
 await writeOutput({

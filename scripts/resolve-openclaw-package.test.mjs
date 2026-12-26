@@ -159,3 +159,61 @@ test("discovers numeric post releases after a post-release stable anchor", async
   assert.equal(outputs.anchor, "2026.7.1-1");
   assert.equal(outputs.versions, "2026.7.1-2");
 });
+
+test("bounds scheduled release work without changing manual Telegram sweeps", async () => {
+  const workspace = await makeWorkspace();
+  const versions = [
+    "2026.12.1",
+    ...Array.from({ length: 6 }, (_, index) => `2026.12.2-beta.${index + 1}`),
+  ];
+  const binDir = await writeFakeNpm(workspace, versions.toReversed());
+  const first = versions.slice(1, 5);
+  for (const [event, failed, expected] of [
+    ["schedule", [], first],
+    ["schedule", first, [versions[1], versions[2], versions[5], versions[6]]],
+    ["workflow_dispatch", first, versions.slice(1)],
+  ]) {
+    await writeJsonl(path.join(workspace, "data/channels/telegram.jsonl"), [
+      releaseRow(versions[0]),
+      ...failed.map((version) => releaseRow(version, "fail")),
+    ]);
+    const { stdout } = await execFileAsync(process.execPath, [RESOLVE_SCRIPT], {
+      cwd: workspace,
+      env: {
+        ...process.env,
+        GITHUB_EVENT_NAME: event,
+        GITHUB_RUN_NUMBER: "1",
+        GITHUB_OUTPUT: "",
+        PATH: `${binDir}${path.delimiter}${process.env.PATH}`,
+      },
+    });
+    assert.deepEqual(parseOutputs(stdout).versions.split(" "), expected);
+  }
+});
+
+test("keeps deferred release gaps after a newer stable version is imported", async () => {
+  const workspace = await makeWorkspace();
+  const versions = Array.from({ length: 5 }, (_, index) => `2026.12.16-beta.${index + 1}`);
+  const stable = "2026.12.16";
+  const history = [releaseRow("2026.12.15"), releaseRow(versions[0], "fail")];
+  const binDir = await writeFakeNpm(workspace, [...versions, stable]);
+  for (const [run, expected] of [
+    ["3", [...versions.slice(2), stable]],
+    ["4", [versions[0], versions[1]]],
+  ]) {
+    await writeJsonl(path.join(workspace, "data/channels/telegram.jsonl"), history);
+    const { stdout } = await execFileAsync(process.execPath, [RESOLVE_SCRIPT], {
+      cwd: workspace,
+      env: {
+        ...process.env,
+        GITHUB_EVENT_NAME: "schedule",
+        GITHUB_RUN_NUMBER: run,
+        GITHUB_OUTPUT: "",
+        PATH: `${binDir}${path.delimiter}${process.env.PATH}`,
+      },
+    });
+    const selected = parseOutputs(stdout).versions.split(" ");
+    assert.deepEqual(selected, expected);
+    history.push(...selected.map((version) => releaseRow(version)));
+  }
+});

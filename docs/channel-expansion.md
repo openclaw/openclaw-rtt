@@ -8,6 +8,16 @@ The [OpenClaw repository](https://github.com/openclaw/openclaw) owns the QA harn
 - Discord uses `discord-canary`. Its importer checks structured timing, summary RTT and observed messages in that order. The release workflow fills gaps against the Telegram baseline and skips known protocol gaps.
 - Slack and WhatsApp share the live transport workflow. It measures channels separately, then passes the artifacts to one report job. Scheduled release runs prioritize untried versions over retries.
 
+Every six hours, scheduled Telegram and Discord runs select up to four releases per channel. They reserve two places for releases newer than the latest measurement when older gaps remain. Unused places go to the other group. Scheduled Discord batches run one at a time.
+
+Scheduled coverage tracks gaps from `2026.12.1`, the start of the first month under batching. A later successful release cannot hide an unfinished version. Earlier Discord gaps in the Telegram baseline remain eligible. This boundary keeps the historical gaps before December out of the new backlog.
+
+Each group reserves one place that rotates through all eligible versions by workflow run number. This gives recorded failures a turn even when other versions never produce reports. The remaining places go to untried versions first, then to the least recently attempted versions.
+
+For scheduled Telegram runs, a version without QA evidence no longer stops the remaining measurements. The measurement job uploads completed results, then fails so a retry measures the packages again. The report job imports the uploaded samples even when that measurement was incomplete. If no version produced evidence, the measurement job fails before uploading a report.
+
+To cover a larger backlog immediately, run the release workflow manually. Manual version lists and RSS backfills keep their own selection rules.
+
 ## Adding a live transport
 
 1. Verify that `pnpm openclaw qa <channel>` in the OpenClaw checkout produces a QA summary with a stable scenario ID. Register the ID, command, scenario and label in `scripts/channel-rtt-config.mjs`.

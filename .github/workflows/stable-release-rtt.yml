@@ -56,6 +56,7 @@ jobs:
       GH_TOKEN: ${{ github.token }}
     outputs:
       artifact_id: ${{ steps.upload_import.outputs.artifact-id }}
+      missing_evidence: ${{ steps.rtt.outputs.missing_evidence }}
     steps:
       - name: Checkout RTT tracker
         uses: actions/checkout@v7
@@ -220,6 +221,7 @@ jobs:
           set -euo pipefail
           result_paths="$RUNNER_TEMP/openclaw-rtt-result-paths.txt"
           : >"$result_paths"
+          missing_evidence=false
           read -r -a specs <<< "${{ steps.release.outputs.specs }}"
           read -r -a versions <<< "${{ steps.release.outputs.versions }}"
           for index in "${!specs[@]}"; do
@@ -247,8 +249,8 @@ jobs:
             evidence_path="$output/raw/qa-evidence.json"
             if [[ ! -f "$evidence_path" ]]; then
               echo "No qa-evidence.json produced for $spec." >&2
-              if [[ "${{ steps.release.outputs.rss_backfill }}" == "true" ]]; then
-                echo "Skipping RSS backfill for $spec because the rerun did not produce qa-evidence.json." >&2
+              if [[ "$GITHUB_EVENT_NAME" == "schedule" ]]; then
+                missing_evidence=true
                 continue
               fi
               if [[ "$status" -eq 0 ]]; then
@@ -258,6 +260,11 @@ jobs:
             fi
             printf '%s\t%s\t%s\t%s\t%s\n' "$evidence_path" "$metrics_path" "$version" "$started_at" "$finished_at" >>"$result_paths"
           done
+          if [[ ! -s "$result_paths" ]]; then
+            echo "No Telegram RTT samples to import." >&2
+            exit 1
+          fi
+          echo "missing_evidence=$missing_evidence" >>"$GITHUB_OUTPUT"
           echo "result_paths=$result_paths" >>"$GITHUB_OUTPUT"
 
       - name: Verify OpenClaw checkout is clean
@@ -298,6 +305,12 @@ jobs:
           if-no-files-found: error
           retention-days: 14
 
+      - name: Fail incomplete Telegram measurement
+        if: steps.rtt.outputs.missing_evidence == 'true'
+        run: |
+          echo "Some scheduled versions produced no Telegram QA evidence. See the Run RTT step." >&2
+          exit 1
+
       - name: Report skipped package
         if: steps.release.outputs.should_run != 'true'
         run: |
@@ -306,7 +319,7 @@ jobs:
   report:
     name: Import release Telegram RTT report
     needs: measure
-    if: github.ref == 'refs/heads/main' && needs.measure.outputs.artifact_id != ''
+    if: github.ref == 'refs/heads/main' && needs.measure.outputs.artifact_id != '' && !cancelled() && (needs.measure.result == 'success' || needs.measure.outputs.missing_evidence == 'true')
     runs-on: ubuntu-24.04
     timeout-minutes: 10
     permissions:

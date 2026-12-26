@@ -1,9 +1,11 @@
 import { readChannelRows } from "./channel-storage.mjs";
 import {
+  isInReleaseWindow,
   npmVersions,
   readPositiveIntegerEnv,
   releaseRows,
   requestedVersions,
+  scheduledReleaseBatch,
   writeOutput,
 } from "./release-inputs.mjs";
 import {
@@ -87,9 +89,10 @@ if (requested.length > 0) {
     .filter(
       (pkg) =>
         baselineVersions.has(pkg.version) ||
-        compareOpenClawVersions(pkg.version, anchor) > 0,
+        isInReleaseWindow(pkg.version, anchor),
     )
     .sort((left, right) => compareOpenClawVersions(left.version, right.version));
+  queue = scheduledReleaseBatch(queue, anchor, discordRows);
 }
 const missingBaselineCount =
   rssBackfill || requested.length > 0

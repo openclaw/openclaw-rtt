@@ -307,3 +307,79 @@ test("CodeQL preserves weekly coverage and isolates manual and PR runs", async (
   );
   assert.ok(header.includes("cancel-in-progress: ${{ github.event_name == 'pull_request' }}"));
 });
+
+test("scheduled Discord release batches share one slot and resolve on hosted Ubuntu", async () => {
+  const workflow = await readWorkflow("stable-release-discord-rtt.yml");
+  const header = workflow.split("\njobs:\n")[0];
+  assert.ok(header.includes("group: release-discord-rtt-${{ github.event_name == 'schedule' && github.ref || github.run_id }}"));
+  assert.match(header, /cancel-in-progress: false/u);
+  const resolve = jobBlock(workflow, "resolve");
+  assert.match(resolve, /runs-on: ubuntu-24\.04/u);
+  assert.doesNotMatch(resolve, /fetch-depth: 0/u);
+  assert.match(jobBlock(workflow, "measure"), /max-parallel: 2/u);
+});
+
+test("partial scheduled Telegram uploads evidence and retries the measurement on failure", async (t) => {
+  const workflow = await readWorkflow("stable-release-rtt.yml");
+  const measure = jobBlock(workflow, "measure");
+  const report = jobBlock(workflow, "report");
+  const script = (name) => stepBlock(measure, name).split("run: |\n")[1].replace(/^ {10}/gmu, "");
+  const run = script("Run RTT")
+    .replace("${{ steps.release.outputs.specs }}", "openclaw@2026.12.1 openclaw@2026.12.2")
+    .replace("${{ steps.release.outputs.versions }}", "2026.12.1 2026.12.2")
+    .replace("/usr/bin/time", "measure_sample");
+  const stub = [
+    "measure_sample() {",
+    '  echo "$OPENCLAW_NPM_TELEGRAM_PACKAGE_SPEC" >> attempted',
+    '  if [[ "$VALID" != both && "$OPENCLAW_NPM_TELEGRAM_PACKAGE_SPEC" != "$VALID" ]]; then return 17; fi',
+    '  mkdir -p "$OPENCLAW_NPM_TELEGRAM_OUTPUT_DIR"',
+    '  echo "{}" >"$OPENCLAW_NPM_TELEGRAM_OUTPUT_DIR/qa-evidence.json"',
+    "}",
+  ].join("\n");
+  for (const [event, valid, expectedExit] of [
+    ["schedule", "openclaw@2026.12.2", 0],
+    ["schedule", "openclaw@2026.12.1", 0],
+    ["schedule", "both", 0],
+    ["schedule", "", 1],
+    ["workflow_dispatch", "openclaw@2026.12.2", 17],
+  ]) {
+    const cwd = await fs.mkdtemp(path.join(os.tmpdir(), "rtt-samples-"));
+    t.after(() => fs.rm(cwd, { recursive: true, force: true }));
+    const output = path.join(cwd, "outputs");
+    const execute = (body) => spawnSync("bash", ["-c", body], {
+      cwd,
+      encoding: "utf8",
+      env: {
+        PATH: process.env.PATH,
+        GITHUB_EVENT_NAME: event,
+        GITHUB_OUTPUT: output,
+        RUNNER_TEMP: cwd,
+        VALID: valid,
+      },
+    });
+    const result = execute(stub + "\n" + run);
+    assert.equal(result.status, expectedExit, result.stderr);
+    const attempted = (await fs.readFile(path.join(cwd, "attempted"), "utf8")).trim().split("\n");
+    assert.equal(attempted.length, event === "schedule" ? 2 : 1);
+    if (expectedExit) continue;
+    const outputs = await fs.readFile(output, "utf8");
+    assert.equal(outputs.match(/^missing_evidence=(.+)$/mu)[1], String(valid !== "both"));
+    const paths = outputs.match(/^result_paths=(.+)$/mu)[1];
+    const pack = script("Prepare release import artifact")
+      .replace("${{ steps.rtt.outputs.result_paths }}", paths);
+    const packed = execute(pack);
+    assert.equal(packed.status, 0, packed.stderr);
+    const metadata = await fs.readFile(path.join(cwd, "rtt-import/metadata.tsv"), "utf8");
+    const versions = metadata.trim().split("\n").map((row) => row.split("\t")[1]);
+    assert.deepEqual(versions, valid === "both" ? ["2026.12.1", "2026.12.2"] : [valid.split("@")[1]]);
+  }
+  const fail = "Fail incomplete Telegram measurement";
+  assert.ok(measure.indexOf(fail) > measure.indexOf("Upload release import artifact"));
+  assert.match(stepBlock(measure, fail), /if: steps\.rtt\.outputs\.missing_evidence == 'true'/u);
+  assert.equal(spawnSync("bash", ["-c", script(fail)]).status, 1);
+  assert.match(measure, /name: release-telegram-import-\$\{\{ github\.run_id \}\}-\$\{\{ github\.run_attempt \}\}/u);
+  assert.match(report, /if: github\.ref == 'refs\/heads\/main' && needs\.measure\.outputs\.artifact_id != '' && !cancelled\(\)/u);
+  assert.match(report, /needs\.measure\.result == 'success' \|\| needs\.measure\.outputs\.missing_evidence == 'true'/u);
+  assert.match(report, /artifact-ids: \$\{\{ needs\.measure\.outputs\.artifact_id \}\}/u);
+  assert.doesNotMatch(report, /Fail after partial Telegram RTT import/u);
+});
