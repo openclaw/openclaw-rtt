@@ -2,6 +2,7 @@ import { readChannelRows } from "./channel-storage.mjs";
 import { compareOpenClawVersions, parseOpenClawVersion } from "./openclaw-version.mjs";
 import { channelReleaseSkipReason } from "./release-gap-reasons.mjs";
 import {
+  DEFAULT_RELEASE_LIMIT,
   npmVersions,
   readListEnv,
   readPositiveIntegerEnv,
@@ -20,7 +21,7 @@ export async function selectReleases(targets) {
     : await npmVersions());
   const requested = readListEnv("INPUT_VERSIONS");
   const explicit = requested.length > 0;
-  const limit = readPositiveIntegerEnv("INPUT_VERSION_LIMIT", 4);
+  const limit = readPositiveIntegerEnv("INPUT_VERSION_LIMIT", DEFAULT_RELEASE_LIMIT);
   const baseline = new Set(
     releaseRows(await readChannelRows("telegram"))
       .filter((row) => row.run?.status === "pass")

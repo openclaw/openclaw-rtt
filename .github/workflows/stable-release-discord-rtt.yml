@@ -39,10 +39,15 @@ env:
   PNPM_VERSION: "12.29.0"
   pnpm_config_pm_on_fail: "ignore"
 
+concurrency:
+  group: release-discord-rtt-${{ github.event_name == 'schedule' && github.ref || github.run_id }}
+  cancel-in-progress: false
+
 jobs:
   resolve:
     name: Resolve OpenClaw Discord release packages
-    runs-on: blacksmith-16vcpu-ubuntu-2404
+    runs-on: ubuntu-24.04
+    timeout-minutes: 5
     outputs:
       anchor: ${{ steps.release.outputs.anchor }}
       matrix: ${{ steps.release.outputs.matrix }}
@@ -53,7 +58,7 @@ jobs:
       - name: Checkout RTT tracker
         uses: actions/checkout@v7
         with:
-          fetch-depth: 0
+          persist-credentials: false
 
       - name: Setup Node
         uses: actions/setup-node@v7

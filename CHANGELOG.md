@@ -2,6 +2,8 @@
 
 ## Unreleased
 
+- Bound scheduled Discord and Telegram release measurements to four versions per run and prevent overlapping scheduled Discord batches. Scheduled Telegram batches preserve completed measurements when another version produces no evidence and still fail the workflow. Manual backfills keep their existing coverage.
+
 - Development: use the tiny AWS Crabbox class and automatic root disk sizing for routine checks.
 
 - Check the syntax of every script in CI and `npm run check`, and align Crabbox with the measurement jobs on pnpm 12.29.0.
