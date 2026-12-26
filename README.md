@@ -63,7 +63,7 @@ Use this as release coverage and regression signal, not a channel speed ranking.
 
 <!-- release-coverage:start -->
 
-Latest imported release coverage run: `2026-12-26T17:11:44.828Z`
+Latest imported release coverage run: `2026-12-26T18:27:52.438Z`
 
 | Version | p50 σ | Telegram | Discord | Slack | WhatsApp | RPC | Control UI |
 |---|---:|---:|---:|---:|---:|---:|---:|
@@ -73,10 +73,10 @@ Latest imported release coverage run: `2026-12-26T17:11:44.828Z`
 | `2026.12.21-beta.2` | `112ms` | - | - | fail | fail | `1ms` | `224ms` |
 | `2026.12.21-beta.1` | `154ms` | - | - | fail | fail | `3ms` | `311ms` |
 | `2026.12.20` | n/a | - | - | fail | fail | - | - |
-| `2026.12.19` | n/a | - | - | fail | fail | - | - |
-| `2026.12.18` | `419ms` | - | - | fail | fail | `2ms` | `840ms` |
-| `2026.12.18-beta.3` | `106ms` | - | - | fail | fail | `1ms` | `213ms` |
-| `2026.12.18-beta.2` | `104ms` | - | - | fail | fail | `1ms` | `209ms` |
+| `2026.12.19` | n/a | `1,992ms` | - | fail | fail | - | - |
+| `2026.12.18` | `818ms` | `1,998ms` | - | fail | fail | `2ms` | `840ms` |
+| `2026.12.18-beta.3` | `897ms` | `2,000ms` | - | fail | fail | `1ms` | `213ms` |
+| `2026.12.18-beta.2` | `897ms` | `1,999ms` | - | fail | fail | `1ms` | `209ms` |
 | `2026.12.18-beta.1` | `896ms` | `1,999ms` | - | fail | fail | `1ms` | `212ms` |
 | `2026.12.17` | n/a | - | - | fail | fail | - | - |
 | `2026.12.16` | `103ms` | - | - | fail | fail | `0ms` | `206ms` |
@@ -515,10 +515,10 @@ The system under test is the published package running its own Telegram bot. The
 | `2026.12.21-beta.2` | - | - | - | - | missing: no imported run |
 | `2026.12.21-beta.1` | - | - | - | - | missing: no imported run |
 | `2026.12.20` | - | - | - | - | missing: no imported run |
-| `2026.12.19` | - | - | - | - | missing: no imported run |
-| `2026.12.18` | - | - | - | - | missing: no imported run |
-| `2026.12.18-beta.3` | - | - | - | - | missing: no imported run |
-| `2026.12.18-beta.2` | - | - | - | - | missing: no imported run |
+| `2026.12.19` | `1,992ms` | `2,084ms` | `92MB` | `92MB` | ok |
+| `2026.12.18` | `1,998ms` | `2,008ms` | `92MB` | `92MB` | ok |
+| `2026.12.18-beta.3` | `2,000ms` | `2,011ms` | `92MB` | `92MB` | ok |
+| `2026.12.18-beta.2` | `1,999ms` | `2,015ms` | `92MB` | `92MB` | ok |
 | `2026.12.18-beta.1` | `1,999ms` | `2,008ms` | `90MB` | `90MB` | ok |
 | `2026.12.17` | - | - | - | - | missing: no imported run |
 | `2026.12.16` | - | - | - | - | missing: no imported run |
