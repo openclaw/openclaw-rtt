@@ -63,7 +63,7 @@ Use this as release coverage and regression signal, not a channel speed ranking.
 
 <!-- release-coverage:start -->
 
-Latest imported release coverage run: `2026-12-27T06:32:46.060Z`
+Latest imported release coverage run: `2026-12-27T06:55:49.223Z`
 
 | Version | p50 σ | Telegram | Discord | Slack | WhatsApp | RPC | Control UI |
 |---|---:|---:|---:|---:|---:|---:|---:|
@@ -72,13 +72,13 @@ Latest imported release coverage run: `2026-12-27T06:32:46.060Z`
 | `2026.12.21-beta.3` | `895ms` | `2,001ms` | - | fail | fail | `0ms` | `223ms` |
 | `2026.12.21-beta.2` | `894ms` | `1,999ms` | - | fail | fail | `1ms` | `224ms` |
 | `2026.12.21-beta.1` | `876ms` | `1,997ms` | - | fail | fail | `3ms` | `311ms` |
-| `2026.12.20` | n/a | `1,999ms` | - | fail | fail | - | - |
+| `2026.12.20` | `896ms` | `1,999ms` | - | fail | fail | `0ms` | `214ms` |
 | `2026.12.19` | `894ms` | `1,992ms` | - | fail | fail | `1ms` | `209ms` |
 | `2026.12.18` | `818ms` | `1,998ms` | - | fail | fail | `2ms` | `840ms` |
 | `2026.12.18-beta.3` | `897ms` | `2,000ms` | - | fail | fail | `1ms` | `213ms` |
 | `2026.12.18-beta.2` | `897ms` | `1,999ms` | - | fail | fail | `1ms` | `209ms` |
 | `2026.12.18-beta.1` | `896ms` | `1,999ms` | - | fail | fail | `1ms` | `212ms` |
-| `2026.12.17` | n/a | `1,999ms` | - | fail | fail | - | - |
+| `2026.12.17` | `897ms` | `1,999ms` | - | fail | fail | `1ms` | `209ms` |
 | `2026.12.16` | `898ms` | `1,999ms` | - | fail | fail | `0ms` | `206ms` |
 | `2026.12.15` | `897ms` | `1,999ms` | - | fail | fail | `0ms` | `208ms` |
 | `2026.12.15-beta.3` | `893ms` | `1,998ms` | - | fail | fail | `1ms` | `229ms` |
@@ -284,7 +284,7 @@ The surface matrix tracks non-channel coverage separately so channel regressions
 
 <!-- surface-release-coverage:start -->
 
-Latest imported surface run: `2026-12-26T18:44:13.496Z`
+Latest imported surface run: `2026-12-27T06:55:49.223Z`
 
 | Version | RPC | Control UI |
 |---|---:|---:|
@@ -293,13 +293,13 @@ Latest imported surface run: `2026-12-26T18:44:13.496Z`
 | `2026.12.21-beta.3` | `0ms` | `223ms` |
 | `2026.12.21-beta.2` | `1ms` | `224ms` |
 | `2026.12.21-beta.1` | `3ms` | `311ms` |
-| `2026.12.20` | - | - |
+| `2026.12.20` | `0ms` | `214ms` |
 | `2026.12.19` | `1ms` | `209ms` |
 | `2026.12.18` | `2ms` | `840ms` |
 | `2026.12.18-beta.3` | `1ms` | `213ms` |
 | `2026.12.18-beta.2` | `1ms` | `209ms` |
 | `2026.12.18-beta.1` | `1ms` | `212ms` |
-| `2026.12.17` | - | - |
+| `2026.12.17` | `1ms` | `209ms` |
 | `2026.12.16` | `0ms` | `206ms` |
 | `2026.12.15` | `0ms` | `208ms` |
 | `2026.12.15-beta.3` | `1ms` | `229ms` |
