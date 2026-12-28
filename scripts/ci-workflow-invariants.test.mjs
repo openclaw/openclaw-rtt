@@ -336,7 +336,7 @@ for (const filename of ["main-discord-rtt.yml", "stable-release-discord-rtt.yml"
       '  local dir="$GITHUB_WORKSPACE/openclaw/$output_dir"',
       '  printf "max_rss_kb=300\\nelapsed_seconds=10\\n" > "$dir/resource-metrics.env"',
       '  local status=fail',
-      '  if [[ "$CASE" == healthy || ( "$CASE" == mixed && "$sample" == 4 ) ]]; then status=pass; fi',
+      '  if [[ "$CASE" == healthy || "$CASE" == "pass-$sample" ]]; then status=pass; fi',
       '  local generated=2026-12-01T00:00:00Z',
       '  if [[ "$sample" == 4 ]]; then',
       '    case "$CASE" in',
@@ -362,7 +362,7 @@ for (const filename of ["main-discord-rtt.yml", "stable-release-discord-rtt.yml"
     for (const [event, mode, count, expected, exit] of [
       ["schedule", "failed", 20, 4, 0],
       ["schedule", "zero", 20, 4, 0],
-      ["schedule", "mixed", 20, 20, 0],
+      ...[1, 2, 3, 4].map((index) => ["schedule", `pass-${index}`, 20, 20, 0]),
       ["schedule", "healthy", 20, 20, 0],
       ["schedule", "retry", 20, 4, 0],
       ["schedule", "missing", 20, 0, 17],
