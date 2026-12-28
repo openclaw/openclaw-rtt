@@ -63,7 +63,7 @@ Use this as release coverage and regression signal, not a channel speed ranking.
 
 <!-- release-coverage:start -->
 
-Latest imported release coverage run: `2026-12-28T11:16:58.594Z`
+Latest imported release coverage run: `2026-12-28T13:04:29.647Z`
 
 | Version | p50 σ | Telegram | Discord | Slack | WhatsApp | RPC | Control UI |
 |---|---:|---:|---:|---:|---:|---:|---:|
@@ -784,7 +784,7 @@ Discord release runs use the OpenClaw Discord QA harness with `mock-openai`, sce
 | `2026.12.1-beta.4` | - | - | `5,224MB` | `5,303MB` | timeout |
 | `2026.12.1-beta.3` | - | - | `5,216MB` | `5,277MB` | timeout |
 | `2026.12.1-beta.2` | - | - | `5,236MB` | `5,263MB` | timeout |
-| `2026.12.1-beta.1` | - | - | `5,210MB` | `5,261MB` | timeout |
+| `2026.12.1-beta.1` | - | - | `5,218MB` | `5,271MB` | timeout |
 | `2026.11.35` | - | - | - | - | missing: no imported run |
 | `2026.11.34` | - | - | - | - | missing: no imported run |
 | `2026.11.33` | - | - | - | - | missing: no imported run |
