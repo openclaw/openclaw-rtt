@@ -83,7 +83,7 @@ function validateSummary(value) {
   return summary;
 }
 
-function normalizeEvidenceSummary(value) {
+function normalizeEvidenceSummary(value, checkOpening) {
   if (value?.kind !== "openclaw.qa.evidence-summary") {
     return value;
   }
@@ -95,6 +95,10 @@ function normalizeEvidenceSummary(value) {
   const generatedAt = requireString(value.generatedAt, "qa evidence generatedAt");
   const result = entry.result;
   const timing = result?.timing;
+  if (checkOpening) {
+    parseRunBounds(generatedAt, generatedAt);
+    if (timing !== undefined) requireObject(timing, "qa evidence discord-canary timing");
+  }
   const rttMs =
     timing && typeof timing === "object" && !Array.isArray(timing) ? timing.rttMs : undefined;
   if (rttMs !== undefined && (typeof rttMs !== "number" || !Number.isFinite(rttMs))) {
@@ -185,9 +189,9 @@ function extractSummaryScenarioRtt(scenario) {
     : undefined;
 }
 
-async function readSample(entry, index) {
+async function readSample(entry, index, checkOpening) {
   const evidence = await readJson(path.resolve(entry.summaryPath));
-  const summary = validateSummary(normalizeEvidenceSummary(evidence));
+  const summary = validateSummary(normalizeEvidenceSummary(evidence, checkOpening));
   const observedMessages = entry.observedMessagesPath
     ? await readJson(path.resolve(entry.observedMessagesPath))
     : [];
@@ -247,10 +251,9 @@ async function main() {
 
   const samples = [];
   for (let index = 0; index < entries.length; index += 1) {
-    samples.push(await readSample(entries[index], index + 1));
+    samples.push(await readSample(entries[index], index + 1, checkOpening));
   }
   if (checkOpening) {
-    for (const { summary } of samples) parseRunBounds(summary.startedAt, summary.finishedAt);
     const stop = samples.length === 4 && samples.every((sample) => sample.reportedFailure);
     process.stdout.write(stop ? "stop\n" : "continue\n");
     return;
