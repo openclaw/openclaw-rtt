@@ -250,6 +250,7 @@ async function main() {
     samples.push(await readSample(entries[index], index + 1));
   }
   if (checkOpening) {
+    for (const { summary } of samples) parseRunBounds(summary.startedAt, summary.finishedAt);
     const stop = samples.length === 4 && samples.every((sample) => sample.reportedFailure);
     process.stdout.write(stop ? "stop\n" : "continue\n");
     return;

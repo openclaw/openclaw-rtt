@@ -348,6 +348,10 @@ for (const filename of ["main-discord-rtt.yml", "stable-release-discord-rtt.yml"
       '  fi',
       '  local field=""',
       '  if [[ -n "$status" ]]; then field="\\"status\\":\\"$status\\""; fi',
+      '  if [[ "$CASE" == measured && "$sample" == 4 ]]; then',
+      '    generated=unknown',
+      '    field+=\', "rttMeasurement":{"finalMatchedReplyRttMs":1000,"requestStartedAt":"2026-12-01T00:00:00Z","responseObservedAt":"2026-12-01T00:00:01Z"}\'',
+      '  fi',
       '  cat > "$dir/qa-evidence.json" <<JSON',
       '{"kind":"openclaw.qa.evidence-summary","generatedAt":"$generated",',
       ' "entries":[{"test":{"id":"discord-canary"},"result":{$field}}]}',
@@ -366,6 +370,7 @@ for (const filename of ["main-discord-rtt.yml", "stable-release-discord-rtt.yml"
       ["schedule", "absent", 20, 20, 0],
       ["schedule", "invalid", 20, 20, 0],
       ["schedule", "timestamp", 20, 20, 0],
+      ["schedule", "measured", 20, 20, 0],
       ["workflow_dispatch", "failed", 7, 7, 0],
     ]) {
       const root = await fs.mkdtemp(path.join(os.tmpdir(), "discord-batch-"));
@@ -401,9 +406,9 @@ for (const filename of ["main-discord-rtt.yml", "stable-release-discord-rtt.yml"
       assert.equal(rows.length, expected, mode);
       assert.equal(attempts.length, mode === "retry" ? expected * 2 : expected);
       assert.equal(result.stdout.includes("Stopping scheduled Discord"), count > expected);
-      assert.equal(result.stdout.includes("Could not verify"), mode === "invalid" || mode === "timestamp");
+      assert.equal(result.stdout.includes("Could not verify"), ["invalid", "timestamp", "measured"].includes(mode));
       await assert.rejects(fs.access(path.join(cwd, "data")), { code: "ENOENT" });
-      if (count === expected && !["absent", "skipped"].includes(mode)) continue;
+      if (count === expected && !["absent", "skipped", "measured"].includes(mode)) continue;
       const spec = filename.startsWith("main-") ? "openclaw@main" : "openclaw@2026.12.1";
       const imported = spawnSync(process.execPath, [
         path.join(REPO_ROOT, "scripts/import-discord-rtt.mjs"), paths,
