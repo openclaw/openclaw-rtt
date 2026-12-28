@@ -63,12 +63,12 @@ Use this as release coverage and regression signal, not a channel speed ranking.
 
 <!-- release-coverage:start -->
 
-Latest imported release coverage run: `2026-12-28T05:19:27.741Z`
+Latest imported release coverage run: `2026-12-28T07:56:36.347Z`
 
 | Version | p50 σ | Telegram | Discord | Slack | WhatsApp | RPC | Control UI |
 |---|---:|---:|---:|---:|---:|---:|---:|
 | `2026.12.24-beta.2` | `1,087ms` | `2,001ms` | `2,497ms` | fail | fail | `1ms` | `217ms` |
-| `2026.12.24-beta.1` | `901ms` | `2,000ms` | - | fail | fail | `1ms` | `193ms` |
+| `2026.12.24-beta.1` | `1,298ms` | `2,000ms` | `3,127ms` | fail | fail | `1ms` | `193ms` |
 | `2026.12.22` | `896ms` | `1,998ms` | - | fail | fail | `0ms` | `212ms` |
 | `2026.12.21` | `896ms` | `1,999ms` | - | fail | fail | `1ms` | `215ms` |
 | `2026.12.21-beta.3` | `895ms` | `2,001ms` | - | fail | fail | `0ms` | `223ms` |
@@ -740,7 +740,7 @@ Discord release runs use the OpenClaw Discord QA harness with `mock-openai`, sce
 | npm version | RTT p50 | RTT p95 | RSS p50 | RSS p95 | Status |
 |---|---:|---:|---:|---:|---|
 | `2026.12.24-beta.2` | `2,497ms` | `2,756ms` | `5,259MB` | `5,310MB` | ok |
-| `2026.12.24-beta.1` | - | - | - | - | missing: no imported run |
+| `2026.12.24-beta.1` | `3,127ms` | `3,378ms` | `5,178MB` | `5,260MB` | ok |
 | `2026.12.22` | - | - | - | - | missing: no imported run |
 | `2026.12.21` | - | - | - | - | missing: no imported run |
 | `2026.12.21-beta.3` | - | - | - | - | missing: no imported run |
