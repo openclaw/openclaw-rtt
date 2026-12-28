@@ -101,6 +101,10 @@ function normalizeEvidenceSummary(value, checkOpening) {
   if (checkOpening) {
     parseRunBounds(generatedAt, generatedAt);
     if (timing !== undefined) requireObject(timing, "qa evidence discord-canary timing");
+    const durations = [timing?.rttMs, result?.rttMeasurement?.finalMatchedReplyRttMs];
+    if (durations.some((ms) => typeof ms === "number" && ms <= 0)) {
+      throw new Error("Discord RTT values must be positive when present.");
+    }
   }
   const rttMs =
     timing && typeof timing === "object" && !Array.isArray(timing) ? timing.rttMs : undefined;

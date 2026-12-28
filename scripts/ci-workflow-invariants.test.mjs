@@ -348,6 +348,7 @@ for (const filename of ["main-discord-rtt.yml", "stable-release-discord-rtt.yml"
       '  fi',
       '  local field=""',
       '  if [[ -n "$status" ]]; then field="\\"status\\":\\"$status\\""; fi',
+      '  if [[ "$status" == pass ]]; then field+=\', "timing":{"rttMs":123}\'; fi',
       '  if [[ "$CASE" == measured && "$sample" == 4 ]]; then',
       '    generated=unknown',
       '    field+=\', "rttMeasurement":{"finalMatchedReplyRttMs":1000,"requestStartedAt":"2026-12-01T00:00:00Z","responseObservedAt":"2026-12-01T00:00:01Z"}\'',
@@ -361,6 +362,9 @@ for (const filename of ["main-discord-rtt.yml", "stable-release-discord-rtt.yml"
       '      unversioned) version="" ;;',
       '      unsupported) version=\'"schemaVersion":99,\' ;;',
       '      ambiguous) extra=\',{"test":{"id":"discord-canary"},"result":{"status":"pass"}}\' ;;',
+      '      negative) field+=\', "timing":{"rttMs":-1}\' ;;',
+      '      zero-rtt) field+=\', "timing":{"rttMs":0}\' ;;',
+      '      negative-reply) field+=\', "rttMeasurement":{"finalMatchedReplyRttMs":-1,"requestStartedAt":"2026-12-01T00:00:00Z","responseObservedAt":"2026-12-01T00:00:01Z","source":"request-to-observed-message"}\' ;;',
       '    esac',
       '  fi',
       '  cat > "$dir/qa-evidence.json" <<JSON',
@@ -387,6 +391,9 @@ for (const filename of ["main-discord-rtt.yml", "stable-release-discord-rtt.yml"
       ["schedule", "unversioned", 20, 20, 0],
       ["schedule", "unsupported", 20, 20, 0],
       ["schedule", "ambiguous", 20, 20, 0],
+      ["schedule", "negative", 20, 20, 0],
+      ["schedule", "negative-reply", 20, 20, 0],
+      ["schedule", "zero-rtt", 20, 20, 0],
       ["workflow_dispatch", "failed", 7, 7, 0],
     ]) {
       const root = await fs.mkdtemp(path.join(os.tmpdir(), "discord-batch-"));
@@ -422,11 +429,13 @@ for (const filename of ["main-discord-rtt.yml", "stable-release-discord-rtt.yml"
       assert.equal(rows.length, expected, mode);
       assert.equal(attempts.length, mode === "retry" ? expected * 2 : expected);
       assert.equal(result.stdout.includes("Stopping scheduled Discord"), count > expected);
-      const unverified = ["invalid", "timestamp", "measured", "bad-timing", "unversioned", "unsupported", "ambiguous"];
+      const unverified = [
+        "invalid", "timestamp", "measured", "bad-timing", "unversioned", "unsupported", "ambiguous",
+        "negative", "negative-reply", "zero-rtt",
+      ];
       assert.equal(result.stdout.includes("Could not verify"), unverified.includes(mode));
       await assert.rejects(fs.access(path.join(cwd, "data")), { code: "ENOENT" });
-      if (count === expected && ["healthy", "invalid", "timestamp"].includes(mode)) continue;
-      if (mode.startsWith("pass-")) continue;
+      if (["invalid", "timestamp"].includes(mode)) continue;
       const spec = filename.startsWith("main-") ? "openclaw@main" : "openclaw@2026.12.1";
       const imported = spawnSync(process.execPath, [
         path.join(REPO_ROOT, "scripts/import-discord-rtt.mjs"), paths,
@@ -434,9 +443,10 @@ for (const filename of ["main-discord-rtt.yml", "stable-release-discord-rtt.yml"
       ], { cwd, encoding: "utf8" });
       assert.equal(imported.status, 0, imported.stderr);
       const row = JSON.parse(await fs.readFile(path.join(cwd, "data/channels/discord/2026.12.1.jsonl"), "utf8"));
-      assert.equal(row.run.status, "fail");
-      assert.equal(row.rtt.failedSamples, expected);
-      assert.deepEqual(row.rtt.warmSamples, []);
+      const successes = mode === "healthy" ? expected : mode.startsWith("pass-") ? 1 : 0;
+      assert.equal(row.run.status, successes === expected ? "pass" : "fail");
+      assert.equal(row.rtt.failedSamples, expected - successes);
+      assert.deepEqual(row.rtt.warmSamples, Array(successes).fill(123));
       assert.equal(row.resources.maxRssKb.max, 300);
     }
   });
