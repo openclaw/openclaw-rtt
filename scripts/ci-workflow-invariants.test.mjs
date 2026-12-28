@@ -319,6 +319,93 @@ test("scheduled Discord release batches share one slot and resolve on hosted Ubu
   assert.match(jobBlock(workflow, "measure"), /max-parallel: 2/u);
 });
 
+for (const filename of ["main-discord-rtt.yml", "stable-release-discord-rtt.yml"]) {
+  test(`${filename}: only stop scheduled Discord batches with no early pass`, async (t) => {
+    const measure = jobBlock(await readWorkflow(filename), "measure");
+    const script = stepBlock(measure, "Run Discord RTT samples")
+      .split("run: |\n")[1]
+      .replace(/^ {10}/gmu, "")
+      .replace("${{ matrix.package.version }}", "2026.12.1")
+      .replace("/usr/bin/time", "measure_sample");
+    const stub = [
+      "corepack() { :; }",
+      "sleep() { :; }",
+      "measure_sample() {",
+      '  echo "$sample:$attempt" >> "$RUNNER_TEMP/attempts"',
+      '  if [[ "$CASE" == missing || ( "$CASE" == retry && "$attempt" == 1 ) ]]; then return 17; fi',
+      '  local dir="$GITHUB_WORKSPACE/openclaw/$output_dir"',
+      '  printf "max_rss_kb=300\\nelapsed_seconds=10\\n" > "$dir/resource-metrics.env"',
+      '  local status=fail',
+      '  if [[ "$CASE" == healthy || ( "$CASE" == mixed && "$sample" == 4 ) ]]; then status=pass; fi',
+      '  if [[ "$CASE" == invalid ]]; then echo "{}" > "$dir/qa-evidence.json"; return; fi',
+      '  cat > "$dir/qa-evidence.json" <<JSON',
+      '{"kind":"openclaw.qa.evidence-summary","generatedAt":"2026-12-01T00:00:00Z",',
+      ' "entries":[{"test":{"id":"discord-canary"},"result":{"status":"$status"}}]}',
+      "JSON",
+      '  [[ "$status" == pass || "$CASE" == zero ]]',
+      "}",
+    ].join("\n");
+    for (const [event, mode, count, expected, exit] of [
+      ["schedule", "failed", 20, 4, 0],
+      ["schedule", "zero", 20, 4, 0],
+      ["schedule", "mixed", 20, 20, 0],
+      ["schedule", "healthy", 20, 20, 0],
+      ["schedule", "retry", 20, 4, 0],
+      ["schedule", "missing", 20, 0, 17],
+      ["schedule", "invalid", 20, 0, 3],
+      ["workflow_dispatch", "failed", 7, 7, 0],
+    ]) {
+      const root = await fs.mkdtemp(path.join(os.tmpdir(), "discord-batch-"));
+      t.after(() => fs.rm(root, { recursive: true, force: true }));
+      const cwd = path.join(root, "openclaw");
+      await fs.mkdir(cwd);
+      await fs.mkdir(path.join(root, "openclaw-qa"));
+      const scripts = path.join(root, "openclaw-rtt/scripts");
+      await fs.mkdir(scripts, { recursive: true });
+      const selector = "select-channel-qa-summary.mjs";
+      await fs.copyFile(path.join(REPO_ROOT, "scripts", selector), path.join(scripts, selector));
+      const output = path.join(root, "outputs");
+      const result = spawnSync("bash", ["-c", stub + "\n" + script], {
+        cwd,
+        encoding: "utf8",
+        env: {
+          PATH: process.env.PATH,
+          GITHUB_EVENT_NAME: event,
+          GITHUB_WORKSPACE: root,
+          GITHUB_OUTPUT: output,
+          GITHUB_RUN_ID: "1",
+          GITHUB_RUN_ATTEMPT: "1",
+          RUNNER_TEMP: root,
+          INPUT_SAMPLES: String(count),
+          PNPM_VERSION: "test",
+          CASE: mode,
+        },
+      });
+      assert.equal(result.status, exit, `${event} ${mode} ${result.stderr}`);
+      const attempts = (await fs.readFile(path.join(root, "attempts"), "utf8")).trim().split("\n");
+      if (mode === "missing") assert.deepEqual(attempts, ["1:1", "1:2", "1:3"]);
+      if (exit !== 0) continue;
+      const paths = (await fs.readFile(output, "utf8")).match(/^sample_paths=(.+)$/mu)[1];
+      const rows = (await fs.readFile(paths, "utf8")).trim().split("\n");
+      assert.equal(rows.length, expected, mode);
+      assert.equal(attempts.length, mode === "retry" ? expected * 2 : expected);
+      assert.equal(result.stdout.includes("::warning::"), count > expected);
+      if (count === expected) continue;
+      const spec = filename.startsWith("main-") ? "openclaw@main" : "openclaw@2026.12.1";
+      const imported = spawnSync(process.execPath, [
+        path.join(REPO_ROOT, "scripts/import-discord-rtt.mjs"), paths,
+        "--spec", spec, "--version", "2026.12.1",
+      ], { cwd, encoding: "utf8" });
+      assert.equal(imported.status, 0, imported.stderr);
+      const row = JSON.parse(await fs.readFile(path.join(cwd, "data/channels/discord/2026.12.1.jsonl"), "utf8"));
+      assert.equal(row.run.status, "fail");
+      assert.equal(row.rtt.failedSamples, expected);
+      assert.deepEqual(row.rtt.warmSamples, []);
+      assert.equal(row.resources.maxRssKb.max, 300);
+    }
+  });
+}
+
 test("partial scheduled Telegram uploads evidence and retries the measurement on failure", async (t) => {
   const workflow = await readWorkflow("stable-release-rtt.yml");
   const measure = jobBlock(workflow, "measure");

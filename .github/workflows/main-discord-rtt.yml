@@ -139,6 +139,7 @@ jobs:
           echo "output_root=${output_root}" >>"$GITHUB_OUTPUT"
           echo "sample_paths=${sample_paths}" >>"$GITHUB_OUTPUT"
 
+          has_pass=false
           for sample in $(seq 1 "$samples"); do
             output_dir="${output_root}/sample-${sample}"
             summary_path="${output_dir}/qa-evidence.json"
@@ -188,6 +189,16 @@ jobs:
               observed_value="${PWD}/${observed_path}"
             fi
             printf '%s\t%s\t%s\n' "${PWD}/${summary_path}" "$observed_value" "${PWD}/${metrics_path}" >>"$sample_paths"
+            if [[ "$GITHUB_EVENT_NAME" == schedule && "$has_pass" == false ]]; then
+              scenario_status="$(node "${GITHUB_WORKSPACE}/openclaw-rtt/scripts/select-channel-qa-summary.mjs" \
+                "$output_dir" qa-evidence.json discord discord-canary)"
+              if [[ "$scenario_status" == pass ]]; then
+                has_pass=true
+              elif [[ "$sample" -eq 4 ]]; then
+                echo "::warning::Stopping scheduled Discord RTT after four failed samples. Keeping all four results."
+                break
+              fi
+            fi
           done
 
       - name: Upload Discord RTT artifacts
