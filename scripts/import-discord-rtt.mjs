@@ -88,6 +88,9 @@ function normalizeEvidenceSummary(value, checkOpening) {
     return value;
   }
   const entries = Array.isArray(value.entries) ? value.entries : [];
+  if (checkOpening && (value.schemaVersion !== 2 || entries.length !== 1)) {
+    throw new Error("Expected one Discord canary in a version 2 QA evidence summary.");
+  }
   const entry = entries.find((item) => item?.test?.id === "discord-canary");
   if (!entry) {
     throw new Error("qa evidence missing discord-canary.");

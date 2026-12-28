@@ -355,9 +355,18 @@ for (const filename of ["main-discord-rtt.yml", "stable-release-discord-rtt.yml"
       '  if [[ "$CASE" == bad-timing && "$sample" == 4 ]]; then',
       '    field+=\', "timing":[]\'',
       '  fi',
+      '  local version=\'"schemaVersion":2,\' extra=""',
+      '  if [[ "$sample" == 4 ]]; then',
+      '    case "$CASE" in',
+      '      unversioned) version="" ;;',
+      '      unsupported) version=\'"schemaVersion":99,\' ;;',
+      '      ambiguous) extra=\',{"test":{"id":"discord-canary"},"result":{"status":"pass"}}\' ;;',
+      '    esac',
+      '  fi',
       '  cat > "$dir/qa-evidence.json" <<JSON',
-      '{"kind":"openclaw.qa.evidence-summary","generatedAt":"$generated",',
-      ' "entries":[{"test":{"id":"discord-canary"},"result":{$field}}]}',
+      '{"kind":"openclaw.qa.evidence-summary",$version"evidenceMode":"full","generatedAt":"$generated",',
+      ' "entries":[{"test":{"id":"discord-canary","kind":"qa-scenario","title":"Discord canary"},',
+      ' "coverage":[],"result":{$field}}$extra]}',
       "JSON",
       '  [[ "$status" == pass || "$CASE" == zero ]]',
       "}",
@@ -375,6 +384,9 @@ for (const filename of ["main-discord-rtt.yml", "stable-release-discord-rtt.yml"
       ["schedule", "timestamp", 20, 20, 0],
       ["schedule", "measured", 20, 20, 0],
       ["schedule", "bad-timing", 20, 20, 0],
+      ["schedule", "unversioned", 20, 20, 0],
+      ["schedule", "unsupported", 20, 20, 0],
+      ["schedule", "ambiguous", 20, 20, 0],
       ["workflow_dispatch", "failed", 7, 7, 0],
     ]) {
       const root = await fs.mkdtemp(path.join(os.tmpdir(), "discord-batch-"));
@@ -410,9 +422,11 @@ for (const filename of ["main-discord-rtt.yml", "stable-release-discord-rtt.yml"
       assert.equal(rows.length, expected, mode);
       assert.equal(attempts.length, mode === "retry" ? expected * 2 : expected);
       assert.equal(result.stdout.includes("Stopping scheduled Discord"), count > expected);
-      assert.equal(result.stdout.includes("Could not verify"), ["invalid", "timestamp", "measured", "bad-timing"].includes(mode));
+      const unverified = ["invalid", "timestamp", "measured", "bad-timing", "unversioned", "unsupported", "ambiguous"];
+      assert.equal(result.stdout.includes("Could not verify"), unverified.includes(mode));
       await assert.rejects(fs.access(path.join(cwd, "data")), { code: "ENOENT" });
-      if (count === expected && !["absent", "skipped", "measured", "bad-timing"].includes(mode)) continue;
+      if (count === expected && ["healthy", "invalid", "timestamp"].includes(mode)) continue;
+      if (mode.startsWith("pass-")) continue;
       const spec = filename.startsWith("main-") ? "openclaw@main" : "openclaw@2026.12.1";
       const imported = spawnSync(process.execPath, [
         path.join(REPO_ROOT, "scripts/import-discord-rtt.mjs"), paths,
