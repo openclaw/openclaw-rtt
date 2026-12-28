@@ -33,6 +33,7 @@ function usage() {
     "  --version <version-or-ref>",
     "  [--provider-mode <mock-openai|live-frontier>]",
     "  [--require-pass]",
+    "       node scripts/import-discord-rtt.mjs --check-opening <sample-paths.tsv>",
   ].join("\n");
 }
 
@@ -82,19 +83,29 @@ function validateSummary(value) {
   return summary;
 }
 
-function normalizeEvidenceSummary(value) {
+function normalizeEvidenceSummary(value, checkOpening) {
   if (value?.kind !== "openclaw.qa.evidence-summary") {
     return value;
   }
   const entries = Array.isArray(value.entries) ? value.entries : [];
+  if (checkOpening && (value.schemaVersion !== 2 || entries.length !== 1)) {
+    throw new Error("Expected one Discord canary in a version 2 QA evidence summary.");
+  }
   const entry = entries.find((item) => item?.test?.id === "discord-canary");
   if (!entry) {
     throw new Error("qa evidence missing discord-canary.");
   }
   const generatedAt = requireString(value.generatedAt, "qa evidence generatedAt");
   const result = entry.result;
-  const status = result?.status === "pass" ? "pass" : "fail";
   const timing = result?.timing;
+  if (checkOpening) {
+    parseRunBounds(generatedAt, generatedAt);
+    if (timing !== undefined) requireObject(timing, "qa evidence discord-canary timing");
+    const durations = [timing?.rttMs, result?.rttMeasurement?.finalMatchedReplyRttMs];
+    if (durations.some((ms) => typeof ms === "number" && ms <= 0)) {
+      throw new Error("Discord RTT values must be positive when present.");
+    }
+  }
   const rttMs =
     timing && typeof timing === "object" && !Array.isArray(timing) ? timing.rttMs : undefined;
   if (rttMs !== undefined && (typeof rttMs !== "number" || !Number.isFinite(rttMs))) {
@@ -112,7 +123,7 @@ function normalizeEvidenceSummary(value) {
     scenarios: [
       {
         id: "discord-canary",
-        status,
+        status: result?.status,
         ...(rttMs === undefined ? {} : { rttMs }),
         ...(result?.rttMeasurement === undefined
           ? {}
@@ -185,8 +196,9 @@ function extractSummaryScenarioRtt(scenario) {
     : undefined;
 }
 
-async function readSample(entry, index) {
-  const summary = validateSummary(normalizeEvidenceSummary(await readJson(path.resolve(entry.summaryPath))));
+async function readSample(entry, index, checkOpening) {
+  const evidence = await readJson(path.resolve(entry.summaryPath));
+  const summary = validateSummary(normalizeEvidenceSummary(evidence, checkOpening));
   const observedMessages = entry.observedMessagesPath
     ? await readJson(path.resolve(entry.observedMessagesPath))
     : [];
@@ -216,6 +228,7 @@ async function readSample(entry, index) {
     index,
     summary,
     runBounds,
+    reportedFailure: evidence.kind === "openclaw.qa.evidence-summary" && scenario?.status === "fail",
     status: scenario?.status === "pass" && rttMs !== undefined ? "pass" : "fail",
     rttMs,
     rttSource,
@@ -235,7 +248,9 @@ function buildRunId(startedAt, spec) {
 }
 
 async function main() {
-  const args = parseArgs(process.argv.slice(2));
+  const argv = process.argv.slice(2);
+  const checkOpening = argv.length === 2 && argv[0] === "--check-opening";
+  const args = checkOpening ? { samplesPath: argv[1] } : parseArgs(argv);
   const entries = await readSampleEntries(path.resolve(args.samplesPath));
   if (entries.length === 0) {
     throw new Error("No Discord RTT samples to import.");
@@ -243,7 +258,12 @@ async function main() {
 
   const samples = [];
   for (let index = 0; index < entries.length; index += 1) {
-    samples.push(await readSample(entries[index], index + 1));
+    samples.push(await readSample(entries[index], index + 1, checkOpening));
+  }
+  if (checkOpening) {
+    const stop = samples.length === 4 && samples.every((sample) => sample.reportedFailure);
+    process.stdout.write(stop ? "stop\n" : "continue\n");
+    return;
   }
   const startedAtMs = Math.min(...samples.map((sample) => sample.runBounds.startedAtMs));
   const finishedAtMs = Math.max(...samples.map((sample) => sample.runBounds.finishedAtMs));
