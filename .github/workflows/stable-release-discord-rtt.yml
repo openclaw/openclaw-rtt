@@ -243,7 +243,6 @@ jobs:
           echo "output_root=${output_root}" >>"$GITHUB_OUTPUT"
           echo "sample_paths=${sample_paths}" >>"$GITHUB_OUTPUT"
 
-          has_pass=false
           for sample in $(seq 1 "$samples"); do
             output_dir="${output_root}/sample-${sample}"
             summary_path="${output_dir}/qa-evidence.json"
@@ -299,12 +298,10 @@ jobs:
               observed_value="${PWD}/${observed_path}"
             fi
             printf '%s\t%s\t%s\n' "${PWD}/${summary_path}" "$observed_value" "${PWD}/${metrics_path}" >>"$sample_paths"
-            if [[ "$GITHUB_EVENT_NAME" == schedule && "$has_pass" == false ]]; then
-              scenario_status="$(node "${GITHUB_WORKSPACE}/openclaw-rtt/scripts/select-channel-qa-summary.mjs" \
-                "$output_dir" qa-evidence.json discord discord-canary)"
-              if [[ "$scenario_status" == pass ]]; then
-                has_pass=true
-              elif [[ "$sample" -eq 4 ]]; then
+            if [[ "$GITHUB_EVENT_NAME" == schedule && "$sample" -eq 4 ]]; then
+              if ! decision="$(node "$GITHUB_WORKSPACE/openclaw-rtt/scripts/import-discord-rtt.mjs" --check-opening "$sample_paths" 2>/dev/null)"; then
+                echo "::warning::Could not verify the opening Discord samples. Keeping the full sample count."
+              elif [[ "$decision" == stop ]]; then
                 echo "::warning::Stopping scheduled Discord RTT after four failed samples. Keeping all four results."
                 break
               fi

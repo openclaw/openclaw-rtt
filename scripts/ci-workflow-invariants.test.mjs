@@ -337,10 +337,20 @@ for (const filename of ["main-discord-rtt.yml", "stable-release-discord-rtt.yml"
       '  printf "max_rss_kb=300\\nelapsed_seconds=10\\n" > "$dir/resource-metrics.env"',
       '  local status=fail',
       '  if [[ "$CASE" == healthy || ( "$CASE" == mixed && "$sample" == 4 ) ]]; then status=pass; fi',
-      '  if [[ "$CASE" == invalid ]]; then echo "{}" > "$dir/qa-evidence.json"; return; fi',
+      '  local generated=2026-12-01T00:00:00Z',
+      '  if [[ "$sample" == 4 ]]; then',
+      '    case "$CASE" in',
+      '      invalid) echo "{}" > "$dir/qa-evidence.json"; return ;;',
+      '      timestamp) generated=unknown ;;',
+      '      skipped) status=skipped ;;',
+      '      absent) status="" ;;',
+      '    esac',
+      '  fi',
+      '  local field=""',
+      '  if [[ -n "$status" ]]; then field="\\"status\\":\\"$status\\""; fi',
       '  cat > "$dir/qa-evidence.json" <<JSON',
-      '{"kind":"openclaw.qa.evidence-summary","generatedAt":"2026-12-01T00:00:00Z",',
-      ' "entries":[{"test":{"id":"discord-canary"},"result":{"status":"$status"}}]}',
+      '{"kind":"openclaw.qa.evidence-summary","generatedAt":"$generated",',
+      ' "entries":[{"test":{"id":"discord-canary"},"result":{$field}}]}',
       "JSON",
       '  [[ "$status" == pass || "$CASE" == zero ]]',
       "}",
@@ -352,7 +362,10 @@ for (const filename of ["main-discord-rtt.yml", "stable-release-discord-rtt.yml"
       ["schedule", "healthy", 20, 20, 0],
       ["schedule", "retry", 20, 4, 0],
       ["schedule", "missing", 20, 0, 17],
-      ["schedule", "invalid", 20, 0, 3],
+      ["schedule", "skipped", 20, 20, 0],
+      ["schedule", "absent", 20, 20, 0],
+      ["schedule", "invalid", 20, 20, 0],
+      ["schedule", "timestamp", 20, 20, 0],
       ["workflow_dispatch", "failed", 7, 7, 0],
     ]) {
       const root = await fs.mkdtemp(path.join(os.tmpdir(), "discord-batch-"));
@@ -360,10 +373,8 @@ for (const filename of ["main-discord-rtt.yml", "stable-release-discord-rtt.yml"
       const cwd = path.join(root, "openclaw");
       await fs.mkdir(cwd);
       await fs.mkdir(path.join(root, "openclaw-qa"));
-      const scripts = path.join(root, "openclaw-rtt/scripts");
-      await fs.mkdir(scripts, { recursive: true });
-      const selector = "select-channel-qa-summary.mjs";
-      await fs.copyFile(path.join(REPO_ROOT, "scripts", selector), path.join(scripts, selector));
+      await fs.mkdir(path.join(root, "openclaw-rtt"));
+      await fs.symlink(path.join(REPO_ROOT, "scripts"), path.join(root, "openclaw-rtt/scripts"), "dir");
       const output = path.join(root, "outputs");
       const result = spawnSync("bash", ["-c", stub + "\n" + script], {
         cwd,
@@ -389,8 +400,10 @@ for (const filename of ["main-discord-rtt.yml", "stable-release-discord-rtt.yml"
       const rows = (await fs.readFile(paths, "utf8")).trim().split("\n");
       assert.equal(rows.length, expected, mode);
       assert.equal(attempts.length, mode === "retry" ? expected * 2 : expected);
-      assert.equal(result.stdout.includes("::warning::"), count > expected);
-      if (count === expected) continue;
+      assert.equal(result.stdout.includes("Stopping scheduled Discord"), count > expected);
+      assert.equal(result.stdout.includes("Could not verify"), mode === "invalid" || mode === "timestamp");
+      await assert.rejects(fs.access(path.join(cwd, "data")), { code: "ENOENT" });
+      if (count === expected && !["absent", "skipped"].includes(mode)) continue;
       const spec = filename.startsWith("main-") ? "openclaw@main" : "openclaw@2026.12.1";
       const imported = spawnSync(process.execPath, [
         path.join(REPO_ROOT, "scripts/import-discord-rtt.mjs"), paths,
