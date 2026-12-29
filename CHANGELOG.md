@@ -2,6 +2,8 @@
 
 ## Unreleased
 
+- Reuse validated QA build outputs across Discord release measurements with the same patched harness. Both full builds still run before sampling.
+
 - Use the final selected attempt in Discord, Slack and WhatsApp latency reports. A passing retry now counts as a pass. Scheduled Discord checks can stop after four verified failures on current QA reports.
 
 - Stop scheduled Discord RTT measurements when the first four samples all fail. Keep the failed samples in the report. Runs with an early pass, manual measurements and RSS backfills keep their full sample counts.
