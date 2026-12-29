@@ -57,7 +57,7 @@ test("release and QA native build caches use exact source identities", async () 
   for (const repo of [qa, release]) {
     await fs.mkdir(repo);
     git(repo, "init", "--quiet");
-    await fs.writeFile(path.join(repo, "source.ts"), "original\n");
+    await fs.writeFile(path.join(repo, "source.ts"), `${path.basename(repo)}\n`);
     git(repo, "add", "source.ts");
     git(repo, "-c", "user.name=RTT", "-c", "user.email=rtt@example.invalid", "commit", "-qm", "base");
   }
@@ -67,6 +67,7 @@ test("release and QA native build caches use exact source identities", async () 
       .split("\n");
   const head = (repo) => git(repo, "rev-parse", "HEAD").trim();
   const prefix = `openclaw-release-channel-rtt-build-v2-Linux-X64-node-${process.version}-pnpm-12.29.0-full-private-qa`;
+  assert.notEqual(head(release), head(qa));
   const releaseKey = `release_key=${prefix}-release-${head(release)}`;
   const qaKey = `qa_key=${prefix}-qa-${head(qa)}-patch-`;
   assert.deepEqual(keys(), [releaseKey, qaKey + createHash("sha256").digest("hex")]);
