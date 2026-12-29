@@ -100,6 +100,23 @@ test("preserves continue for a v2 Discord canary without a result", async () => 
   assert.equal(stdout.trim(), "continue");
 });
 
+test("preserves scheduled Discord coverage for reversed message times", async () => {
+  const workspace = await makeWorkspace();
+  const summary = path.join(workspace, "failed.json");
+  const observed = path.join(workspace, "observed.json");
+  const opening = path.join(workspace, "samples.tsv");
+  await writeJson(summary, canaryEvidence("discord", ["fail"]));
+  await writeJson(observed, [{
+    scenarioId: "discord-canary",
+    matchedScenario: true,
+    triggerTimestamp: "2026-12-01T00:00:01Z",
+    timestamp: "2026-12-01T00:00:00Z",
+  }]);
+  await fs.writeFile(opening, [summary, summary, summary, `${summary}\t${observed}`].join("\n"));
+  const { stdout } = await execFileAsync(process.execPath, [IMPORT_SCRIPT, "--check-opening", opening]);
+  assert.equal(stdout.trim(), "continue");
+});
+
 test("only confirmed Discord failures qualify for stopping a v3 batch", async () => {
   const workspace = await makeWorkspace();
   const opening = path.join(workspace, "samples.tsv");
@@ -112,6 +129,13 @@ test("only confirmed Discord failures qualify for stopping a v3 batch", async ()
   const failed = canaryEvidence("discord", ["fail"]);
   for (const sample of samples) await writeJson(sample, failed);
   assert.equal(await check(), "stop");
+  await writeJson(samples[3], { ...failed, evidenceMode: "slim" });
+  assert.equal(await check(), "stop");
+  for (const mode of [undefined, "partial"]) {
+    await writeJson(samples[3], { ...failed, evidenceMode: mode });
+    await assert.rejects(check(), { code: 1 });
+  }
+  await writeJson(samples[3], failed);
   for (const status of ["pass", "blocked", "skipped"]) {
     await writeJson(samples[3], canaryEvidence("discord", [status]));
     assert.equal(await check(), "continue");

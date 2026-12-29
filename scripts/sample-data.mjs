@@ -42,7 +42,9 @@ function validId(id) {
 
 function isOpeningEvidence(summary, anchor, selected) {
   const { entries, occurrences } = summary;
-  if (entries.length < 1 || entries.length > 2 || occurrences.length !== entries.length + 1 ||
+  // Slim omits execution details but retains all occurrences and results.
+  if (!["full", "slim"].includes(summary.evidenceMode) ||
+      entries.length < 1 || entries.length > 2 || occurrences.length !== entries.length + 1 ||
       anchor.parentCell.executionKind !== "flow" || anchor.retryOf !== null ||
       anchor.terminalStatus !== null || occurrences.some((item) => item.childOccurrenceIds !== undefined)) {
     return false;

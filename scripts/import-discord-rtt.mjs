@@ -234,7 +234,9 @@ async function readSample(entry, index, checkOpening) {
     runBounds,
     // A blocked or skipped retry leaves the initial failure selected, but
     // does not confirm a failure for the purpose of shortening the batch.
-    reportedFailure: checkOpening && evidence.kind === "openclaw.qa.evidence-summary" &&
+    // A reversed observed interval is clamped to zero for historical reports.
+    reportedFailure: checkOpening && observedRttMs !== 0 &&
+      evidence.kind === "openclaw.qa.evidence-summary" &&
       evidence.entries.every((row) => row.result?.status === "fail"),
     status: scenario?.status === "pass" && rttMs !== undefined ? "pass" : "fail",
     rttMs,
