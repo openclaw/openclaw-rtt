@@ -8,6 +8,7 @@ import {
 import { resolveChannelRttChannel } from "./channel-rtt-config.mjs";
 import {
   buildRunId,
+  channelEvidence,
   extractObservedRtt,
   readJson,
   requireNumber,
@@ -96,18 +97,18 @@ function parseRunBounds(startedAt, finishedAt) {
   return { finishedAt, finishedAtMs, startedAt, startedAtMs };
 }
 
-async function normalizeEvidenceSummary(value, scenarioId, summaryPath) {
+async function normalizeEvidenceSummary(value, channel, scenarioId, summaryPath) {
   if (value?.kind !== "openclaw.qa.evidence-summary") {
     return { summary: value };
   }
   requireString(value.generatedAt, "qa evidence generatedAt");
-  const entries = Array.isArray(value.entries) ? value.entries : [];
-  const entry = entries.find((item) => item?.test?.id === scenarioId);
-  if (!entry) {
-    throw new Error(`qa evidence missing ${scenarioId}.`);
+  const evidence = channelEvidence(value, channel, scenarioId);
+  if (!evidence?.entry) {
+    throw new Error(`qa evidence missing ${scenarioId} or its selected observation.`);
   }
+  const { entry, counts } = evidence;
   const result = requireObject(entry.result, `qa evidence ${scenarioId} result`);
-  const companion = await loadQaSuiteCompanion(entry, summaryPath);
+  const companion = await loadQaSuiteCompanion(entry, summaryPath, evidence.hasRetries);
   const runBounds =
     companion?.runBounds ??
     parseRunBounds(
@@ -120,17 +121,13 @@ async function normalizeEvidenceSummary(value, scenarioId, summaryPath) {
   const timing = result.timing;
   const rttMs =
     timing && typeof timing === "object" && !Array.isArray(timing) ? timing.rttMs : undefined;
-  const passed = entries.filter((item) => item?.result?.status === "pass").length;
   return {
     companionRttMs: companion?.rttMs,
+    hasRetries: evidence.hasRetries,
     summary: {
       startedAt: runBounds.startedAt,
       finishedAt: runBounds.finishedAt,
-      counts: {
-        total: entries.length,
-        passed,
-        failed: entries.length - passed,
-      },
+      counts,
       scenarios: [
         {
           id: scenarioId,
@@ -226,7 +223,7 @@ function selectQaSuiteArtifact(entry) {
   return artifactPath;
 }
 
-async function loadQaSuiteCompanion(entry, summaryPath) {
+async function loadQaSuiteCompanion(entry, summaryPath, hasRetries) {
   const artifactFilename = selectQaSuiteArtifact(entry);
   if (!artifactFilename) {
     return undefined;
@@ -257,7 +254,10 @@ async function loadQaSuiteCompanion(entry, summaryPath) {
     return { runBounds, rttMs: undefined };
   }
   const scenarios = suite.scenarios.filter((scenario) => scenario?.name === title);
-  if (scenarios.length !== 1 || scenarios[0]?.status !== "pass") {
+  const observedId = scenarios[0]?.evidenceOccurrenceId;
+  const selectedId = entry.binding?.occurrenceId;
+  if (scenarios.length !== 1 || scenarios[0]?.status !== "pass" ||
+      ((hasRetries || (observedId !== undefined && selectedId !== undefined)) && observedId !== selectedId)) {
     return { runBounds, rttMs: undefined };
   }
   const steps = Array.isArray(scenarios[0].steps) ? scenarios[0].steps : [];
@@ -284,10 +284,11 @@ function selectScenario(summary, scenarioId) {
   return scenario;
 }
 
-async function readSample(entry, index, scenarioId) {
+async function readSample(entry, index, channel, scenarioId) {
   const summaryPath = path.resolve(entry.summaryPath);
   const normalized = await normalizeEvidenceSummary(
     await readJson(summaryPath),
+    channel,
     scenarioId,
     summaryPath,
   );
@@ -301,7 +302,7 @@ async function readSample(entry, index, scenarioId) {
   let rttMs = rttMeasurement?.finalMatchedReplyRttMs ?? summaryRttMs;
   let rttSource =
     rttMeasurement?.source ?? (summaryRttMs === undefined ? undefined : "summary-rtt");
-  if (rttMs === undefined && entry.observedMessagesPath) {
+  if (rttMs === undefined && !normalized.hasRetries && entry.observedMessagesPath) {
     rttMs = extractObservedRtt(await readJson(path.resolve(entry.observedMessagesPath)), scenarioId);
     rttSource = rttMs === undefined ? undefined : "observed-message";
   }
@@ -336,7 +337,7 @@ async function main() {
 
   const samples = [];
   for (let index = 0; index < entries.length; index += 1) {
-    samples.push(await readSample(entries[index], index + 1, scenarioId));
+    samples.push(await readSample(entries[index], index + 1, channel.id, scenarioId));
   }
 
   const sampleRunBounds = samples.map((sample, index) => {

@@ -12,6 +12,7 @@ import {
   rttStats,
 } from "./resource-metrics.mjs";
 import {
+  channelEvidence,
   extractObservedRtt,
   readJson,
   requireNumber,
@@ -87,23 +88,27 @@ function normalizeEvidenceSummary(value, checkOpening) {
   if (value?.kind !== "openclaw.qa.evidence-summary") {
     return value;
   }
-  const entries = Array.isArray(value.entries) ? value.entries : [];
-  if (checkOpening && (value.schemaVersion !== 2 || entries.length !== 1)) {
-    throw new Error("Expected one Discord canary in a version 2 QA evidence summary.");
+  const evidence = channelEvidence(value, DISCORD_CHANNEL.id, DISCORD_CHANNEL.scenario, checkOpening);
+  if (!evidence?.entry) {
+    throw new Error("qa evidence missing discord-canary or its selected observation.");
   }
-  const entry = entries.find((item) => item?.test?.id === "discord-canary");
-  if (!entry) {
-    throw new Error("qa evidence missing discord-canary.");
-  }
+  const { entry, counts } = evidence;
   const generatedAt = requireString(value.generatedAt, "qa evidence generatedAt");
   const result = entry.result;
   const timing = result?.timing;
   if (checkOpening) {
     parseRunBounds(generatedAt, generatedAt);
-    if (timing !== undefined) requireObject(timing, "qa evidence discord-canary timing");
-    const durations = [timing?.rttMs, result?.rttMeasurement?.finalMatchedReplyRttMs];
-    if (durations.some((ms) => typeof ms === "number" && ms <= 0)) {
-      throw new Error("Discord RTT values must be positive when present.");
+    for (const { result: attempt } of value.entries) {
+      if (attempt == null) continue;
+      if (attempt.timing !== undefined) requireObject(attempt.timing, "qa evidence discord-canary timing");
+      const durations = [attempt.timing?.rttMs, attempt.rttMeasurement?.finalMatchedReplyRttMs];
+      if (durations.some((ms) => ms !== undefined && (!Number.isFinite(ms) || ms <= 0))) {
+        throw new Error("Discord RTT values must be positive when present.");
+      }
+      const interval = extractScenarioMeasurement(attempt)?.runBounds.durationMs;
+      if (interval !== undefined && durations.some((ms) => ms !== undefined && ms !== interval)) {
+        throw new Error("Discord RTT must match the message interval.");
+      }
     }
   }
   const rttMs =
@@ -111,15 +116,11 @@ function normalizeEvidenceSummary(value, checkOpening) {
   if (rttMs !== undefined && (typeof rttMs !== "number" || !Number.isFinite(rttMs))) {
     throw new Error("qa evidence discord-canary timing must include finite rttMs when present.");
   }
-  const passed = entries.filter((item) => item?.result?.status === "pass").length;
   return {
     startedAt: generatedAt,
     finishedAt: generatedAt,
-    counts: {
-      total: entries.length,
-      passed,
-      failed: entries.length - passed,
-    },
+    hasRetries: evidence.hasRetries,
+    counts,
     scenarios: [
       {
         id: "discord-canary",
@@ -199,7 +200,7 @@ function extractSummaryScenarioRtt(scenario) {
 async function readSample(entry, index, checkOpening) {
   const evidence = await readJson(path.resolve(entry.summaryPath));
   const summary = validateSummary(normalizeEvidenceSummary(evidence, checkOpening));
-  const observedMessages = entry.observedMessagesPath
+  const observedMessages = !summary.hasRetries && entry.observedMessagesPath
     ? await readJson(path.resolve(entry.observedMessagesPath))
     : [];
   const resources = entry.resourceMetricsPath
@@ -228,7 +229,9 @@ async function readSample(entry, index, checkOpening) {
     index,
     summary,
     runBounds,
-    reportedFailure: evidence.kind === "openclaw.qa.evidence-summary" && scenario?.status === "fail",
+    reportedFailure: checkOpening && observedRttMs !== 0 &&
+      evidence.kind === "openclaw.qa.evidence-summary" &&
+      evidence.entries.every((row) => row.result?.status === "fail"),
     status: scenario?.status === "pass" && rttMs !== undefined ? "pass" : "fail",
     rttMs,
     rttSource,

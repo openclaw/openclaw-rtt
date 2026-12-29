@@ -5,7 +5,7 @@ import path from "node:path";
 import { fileURLToPath } from "node:url";
 import { promisify } from "node:util";
 import test from "node:test";
-import { makeWorkspace } from "./test-workspace.mjs";
+import { canaryEvidence, makeWorkspace, writeJson } from "./test-workspace.mjs";
 
 const execFileAsync = promisify(execFile);
 const REPO_ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), "..");
@@ -61,6 +61,127 @@ async function readDiscordRow(workspace, version) {
   );
   return JSON.parse(rows.trim());
 }
+
+test("never attributes a scenario-only Discord reply to a passing retry", async () => {
+  const workspace = await makeWorkspace();
+  const spec = "openclaw@main";
+  const version = "2026.7.2-beta.2";
+  const paths = path.join(workspace, "samples.tsv");
+  const observed = path.join(workspace, "observed.json");
+  await writeJson(observed, [{
+    scenarioId: "discord-canary",
+    matchedScenario: true,
+    triggerTimestamp: "2026-12-01T00:00:00.000Z",
+    timestamp: "2026-12-01T00:00:00.777Z",
+  }]);
+  const samples = [];
+  for (const statuses of [["pass"], ["fail", "pass"]]) {
+    const summary = canaryEvidence("discord", statuses);
+    delete summary.entries.at(-1).result.timing;
+    const file = path.join(workspace, `attempts-${statuses.length}.json`);
+    await writeJson(file, summary);
+    samples.push(`${file}\t${observed}`);
+  }
+  await fs.writeFile(paths, samples.join("\n"));
+  await execFileAsync(process.execPath, [IMPORT_SCRIPT, paths, "--spec", spec, "--version", version], { cwd: workspace });
+  const row = await readDiscordRow(workspace, version);
+  assert.deepEqual(row.rtt.warmSamples, [777]);
+  assert.equal(row.rtt.failedSamples, 1);
+  assert.equal(row.discord.samples[1].rttMs, undefined);
+});
+
+test("preserves continue for a v2 Discord canary without a result", async () => {
+  const workspace = await makeWorkspace();
+  const samples = await writeEvidenceSamples(workspace, [
+    { generatedAt: "2026-12-01T00:00:00Z" },
+    { generatedAt: "2026-12-01T00:00:00Z", result: null },
+  ]);
+  const { stdout } = await execFileAsync(process.execPath, [IMPORT_SCRIPT, "--check-opening", samples]);
+  assert.equal(stdout.trim(), "continue");
+});
+
+test("preserves scheduled Discord coverage for reversed message times", async () => {
+  const workspace = await makeWorkspace();
+  const summary = path.join(workspace, "failed.json");
+  const observed = path.join(workspace, "observed.json");
+  const opening = path.join(workspace, "samples.tsv");
+  await writeJson(summary, canaryEvidence("discord", ["fail"]));
+  await writeJson(observed, [{
+    scenarioId: "discord-canary",
+    matchedScenario: true,
+    triggerTimestamp: "2026-12-01T00:00:01Z",
+    timestamp: "2026-12-01T00:00:00Z",
+  }]);
+  await fs.writeFile(opening, [summary, summary, summary, `${summary}\t${observed}`].join("\n"));
+  const { stdout } = await execFileAsync(process.execPath, [IMPORT_SCRIPT, "--check-opening", opening]);
+  assert.equal(stdout.trim(), "continue");
+});
+
+test("only confirmed Discord failures qualify for stopping a v3 batch", async () => {
+  const workspace = await makeWorkspace();
+  const opening = path.join(workspace, "samples.tsv");
+  const samples = Array.from({ length: 4 }, (_, index) => path.join(workspace, `${index}.json`));
+  await fs.writeFile(opening, samples.join("\n"));
+  const check = async () => {
+    const { stdout } = await execFileAsync(process.execPath, [IMPORT_SCRIPT, "--check-opening", opening]);
+    return stdout.trim();
+  };
+  const failed = canaryEvidence("discord", ["fail"]);
+  for (const sample of samples) await writeJson(sample, failed);
+  assert.equal(await check(), "stop");
+  await writeJson(samples[3], { ...failed, evidenceMode: "slim" });
+  assert.equal(await check(), "stop");
+  for (const mode of [undefined, "partial"]) {
+    await writeJson(samples[3], { ...failed, evidenceMode: mode });
+    await assert.rejects(check(), { code: 1 });
+  }
+  await writeJson(samples[3], failed);
+  for (const status of ["pass", "blocked", "skipped"]) {
+    await writeJson(samples[3], canaryEvidence("discord", [status]));
+    assert.equal(await check(), "continue");
+  }
+  for (const status of ["blocked", "skipped"]) {
+    await writeJson(samples[3], canaryEvidence("discord", ["fail", status]));
+    assert.equal(await check(), "continue");
+  }
+  const retried = canaryEvidence("discord", ["fail", "fail"]);
+  retried.entries.reverse();
+  retried.occurrences.reverse();
+  for (const { result } of retried.entries) {
+    result.rttMeasurement = {
+      finalMatchedReplyRttMs: 1000,
+      requestStartedAt: "2026-07-18T04:00:00.000Z",
+      responseObservedAt: "2026-07-18T04:00:01.000Z",
+    };
+  }
+  await writeJson(samples[3], retried);
+  assert.equal(await check(), "stop");
+
+  for (const corrupt of [
+    (doc) => { doc.entries[0].effective = true; },
+    (doc) => { doc.entries[0].result.rttMeasurement.finalMatchedReplyRttMs = 800; },
+    (doc) => { doc.entries[1].result.timing = { rttMs: 800 }; },
+    (doc) => { doc.entries[0].result.timing = { rttMs: 0 }; },
+    (doc) => { doc.entries[0].result.timing = { rttMs: "unknown" }; },
+    (doc) => { doc.entries[0].result.rttMeasurement = { finalMatchedReplyRttMs: 0 }; },
+    (doc) => { doc.entries[0].binding.receiptId = "unknown"; },
+    (doc) => { doc.entries[0].binding.assertionId = "unexpected"; },
+    (doc) => { doc.occurrences[0].retryOf = "unknown"; },
+    (doc) => { doc.occurrences[0].terminalStatus = "pass"; },
+    (doc) => { doc.occurrences[0].parentCell.channel = "slack"; },
+    (doc) => { doc.occurrences.push(doc.occurrences[0]); },
+    (doc) => { doc.occurrences[2].childOccurrenceIds = ["run-1"]; },
+    (doc) => {
+      doc.occurrences[0].terminalStatus = "pass";
+      doc.entries[0].result.status = "pass";
+    },
+  ]) {
+    const changed = structuredClone(retried);
+    corrupt(changed);
+    await writeJson(samples[3], changed);
+    await assert.rejects(check(), { code: 1 });
+  }
+});
 
 test("does not write failed Discord runs when pass is required", async () => {
   const workspace = await makeWorkspace();

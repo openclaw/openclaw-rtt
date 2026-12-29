@@ -6,7 +6,7 @@ import { fileURLToPath } from "node:url";
 import { promisify } from "node:util";
 import test from "node:test";
 import { readJsonl } from "./channel-storage.mjs";
-import { makeWorkspace, writeJson } from "./test-workspace.mjs";
+import { canaryEvidence, makeWorkspace, writeJson } from "./test-workspace.mjs";
 
 const execFileAsync = promisify(execFile);
 const REPO_ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), "..");
@@ -119,6 +119,60 @@ async function importModernSlack(options = {}) {
     path.join(workspace, "data/channels/slack/2026.7.2-beta.2.jsonl"),
   );
   return { row, workspace };
+}
+
+test("imports the selected Slack retry with its own RTT, independent of row order", async () => {
+  const evidence = canaryEvidence("slack", ["fail", "pass"]);
+  evidence.entries[0].result.timing = { rttMs: 999 };
+  for (const entry of evidence.entries) {
+    entry.execution = { artifacts: [{ kind: "summary", path: "qa-suite-summary.json", source: "qa-suite" }] };
+  }
+  const reversed = structuredClone(evidence);
+  reversed.entries.reverse();
+  reversed.occurrences.reverse();
+  const { row } = await importModernSlack({ samples: [{ evidence }, { evidence: reversed }] });
+  assert.equal(row.run.status, "pass");
+  assert.deepEqual(row.rtt.warmSamples, [123, 123]);
+  assert.equal(row.rtt.failedSamples, 0);
+});
+
+test("never attributes a scenario-only Slack reply to a passing retry", async () => {
+  const evidence = canaryEvidence("slack", ["fail", "pass"]);
+  const selected = evidence.entries[1];
+  delete selected.result.timing;
+  selected.execution = { artifacts: [{ kind: "summary", path: "qa-suite-summary.json", source: "qa-suite" }] };
+  const observed = [{
+    scenarioId: "slack-canary",
+    matchedScenario: true,
+    triggerTimestamp: "2026-09-03T08:44:50.000Z",
+    timestamp: "2026-09-03T08:44:50.777Z",
+  }];
+  const truncated = structuredClone(evidence);
+  truncated.entries.shift();
+  truncated.occurrences.splice(1, 1);
+  const { row } = await importModernSlack({ samples: [{ evidence, observed }, { evidence: truncated, observed }] });
+  assert.deepEqual(row.rtt.warmSamples, []);
+  assert.equal(row.rtt.failedSamples, 2);
+});
+
+for (const retried of [false, true]) {
+  test(`matches Slack companion timing to the selected occurrence (retry ${retried})`, async () => {
+    const evidence = canaryEvidence("slack", retried ? ["fail", "pass"] : ["pass"]);
+    const selected = evidence.entries.at(-1);
+    delete selected.result.timing;
+    selected.test.title = "Slack canary echo";
+    selected.execution = { artifacts: [{ kind: "summary", path: "qa-suite-summary.json", source: "qa-suite" }] };
+    const otherId = retried ? evidence.entries[0].binding.occurrenceId : "different-run";
+    const samples = [undefined, otherId, selected.binding.occurrenceId].map((id) => {
+      const companion = qaSuiteSummary();
+      companion.scenarios[0].evidenceOccurrenceId = id;
+      return { evidence, companion };
+    });
+    const { row } = await importModernSlack({ samples });
+    assert.deepEqual(row.samples.map((item) => item.status), [retried ? "fail" : "pass", "fail", "pass"]);
+    assert.deepEqual(row.rtt.warmSamples, retried ? [2857] : [2857, 2857]);
+    assert.deepEqual(row.rtt.sources, ["qa-suite-details"]);
+  });
 }
 
 test("imports live transport summary RTT samples", async () => {
