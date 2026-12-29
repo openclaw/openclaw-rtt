@@ -123,6 +123,7 @@ async function normalizeEvidenceSummary(value, channel, scenarioId, summaryPath)
     timing && typeof timing === "object" && !Array.isArray(timing) ? timing.rttMs : undefined;
   return {
     companionRttMs: companion?.rttMs,
+    hasRetries: evidence.hasRetries,
     summary: {
       startedAt: runBounds.startedAt,
       finishedAt: runBounds.finishedAt,
@@ -298,7 +299,7 @@ async function readSample(entry, index, channel, scenarioId) {
   let rttMs = rttMeasurement?.finalMatchedReplyRttMs ?? summaryRttMs;
   let rttSource =
     rttMeasurement?.source ?? (summaryRttMs === undefined ? undefined : "summary-rtt");
-  if (rttMs === undefined && entry.observedMessagesPath) {
+  if (rttMs === undefined && !normalized.hasRetries && entry.observedMessagesPath) {
     rttMs = extractObservedRtt(await readJson(path.resolve(entry.observedMessagesPath)), scenarioId);
     rttSource = rttMs === undefined ? undefined : "observed-message";
   }

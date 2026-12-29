@@ -98,10 +98,15 @@ function normalizeEvidenceSummary(value, checkOpening) {
   const timing = result?.timing;
   if (checkOpening) {
     parseRunBounds(generatedAt, generatedAt);
-    if (timing !== undefined) requireObject(timing, "qa evidence discord-canary timing");
-    const durations = [timing?.rttMs, result?.rttMeasurement?.finalMatchedReplyRttMs];
-    if (durations.some((ms) => typeof ms === "number" && ms <= 0)) {
-      throw new Error("Discord RTT values must be positive when present.");
+    // Every attempt contributes to the early-stop decision, including a
+    // failed retry when the first failure remains the selected result.
+    for (const { result: attempt } of value.entries) {
+      if (attempt.timing !== undefined) requireObject(attempt.timing, "qa evidence discord-canary timing");
+      const durations = [attempt.timing?.rttMs, attempt.rttMeasurement?.finalMatchedReplyRttMs];
+      if (durations.some((ms) => ms !== undefined && (!Number.isFinite(ms) || ms <= 0))) {
+        throw new Error("Discord RTT values must be positive when present.");
+      }
+      if (attempt !== result) extractScenarioMeasurement(attempt);
     }
   }
   const rttMs =
@@ -112,6 +117,7 @@ function normalizeEvidenceSummary(value, checkOpening) {
   return {
     startedAt: generatedAt,
     finishedAt: generatedAt,
+    hasRetries: evidence.hasRetries,
     counts,
     scenarios: [
       {
@@ -192,7 +198,7 @@ function extractSummaryScenarioRtt(scenario) {
 async function readSample(entry, index, checkOpening) {
   const evidence = await readJson(path.resolve(entry.summaryPath));
   const summary = validateSummary(normalizeEvidenceSummary(evidence, checkOpening));
-  const observedMessages = entry.observedMessagesPath
+  const observedMessages = !summary.hasRetries && entry.observedMessagesPath
     ? await readJson(path.resolve(entry.observedMessagesPath))
     : [];
   const resources = entry.resourceMetricsPath

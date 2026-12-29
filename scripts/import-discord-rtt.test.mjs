@@ -62,6 +62,34 @@ async function readDiscordRow(workspace, version) {
   return JSON.parse(rows.trim());
 }
 
+test("never attributes a scenario-only Discord reply to a passing retry", async () => {
+  const workspace = await makeWorkspace();
+  const spec = "openclaw@main";
+  const version = "2026.7.2-beta.2";
+  const paths = path.join(workspace, "samples.tsv");
+  const observed = path.join(workspace, "observed.json");
+  await writeJson(observed, [{
+    scenarioId: "discord-canary",
+    matchedScenario: true,
+    triggerTimestamp: "2026-12-01T00:00:00.000Z",
+    timestamp: "2026-12-01T00:00:00.777Z",
+  }]);
+  const samples = [];
+  for (const statuses of [["pass"], ["fail", "pass"]]) {
+    const summary = canaryEvidence("discord", statuses);
+    delete summary.entries.at(-1).result.timing;
+    const file = path.join(workspace, `attempts-${statuses.length}.json`);
+    await writeJson(file, summary);
+    samples.push(`${file}\t${observed}`);
+  }
+  await fs.writeFile(paths, samples.join("\n"));
+  await execFileAsync(process.execPath, [IMPORT_SCRIPT, paths, "--spec", spec, "--version", version], { cwd: workspace });
+  const row = await readDiscordRow(workspace, version);
+  assert.deepEqual(row.rtt.warmSamples, [777]);
+  assert.equal(row.rtt.failedSamples, 1);
+  assert.equal(row.discord.samples[1].rttMs, undefined);
+});
+
 test("only confirmed Discord failures qualify for stopping a v3 batch", async () => {
   const workspace = await makeWorkspace();
   const opening = path.join(workspace, "samples.tsv");
@@ -86,6 +114,9 @@ test("only confirmed Discord failures qualify for stopping a v3 batch", async ()
 
   for (const corrupt of [
     (doc) => { doc.entries[0].effective = true; },
+    (doc) => { doc.entries[0].result.timing = { rttMs: 0 }; },
+    (doc) => { doc.entries[0].result.timing = { rttMs: "unknown" }; },
+    (doc) => { doc.entries[0].result.rttMeasurement = { finalMatchedReplyRttMs: 0 }; },
     (doc) => { doc.entries[0].binding.receiptId = "unknown"; },
     (doc) => { doc.entries[0].binding.assertionId = "unexpected"; },
     (doc) => { doc.occurrences[0].retryOf = "unknown"; },

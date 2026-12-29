@@ -106,7 +106,11 @@ export function channelEvidence(summary, channel, scenarioId, checkOpening = fal
       !selected.terminalStatus || selected.terminalStatus !== entry.result?.status) return undefined;
   if (checkOpening && !isOpeningEvidence(summary, anchor, selected)) return undefined;
   const passed = selected.terminalStatus === "pass" ? 1 : 0;
-  return { entry, counts: { total: 1, passed, failed: 1 - passed } };
+  // Observed messages only carry a scenario ID. A previous attempt may have
+  // received a reply and then failed a later assertion.
+  const hasRetries = occurrences.some((item) =>
+    item !== selected && item.scenario?.instanceOccurrenceId === anchor.id);
+  return { entry, hasRetries, counts: { total: 1, passed, failed: 1 - passed } };
 }
 
 export function extractObservedRtt(observedMessages, scenarioId, label = "observed messages") {

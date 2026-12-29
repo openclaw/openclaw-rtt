@@ -136,6 +136,22 @@ test("imports the selected Slack retry with its own RTT, independent of row orde
   assert.equal(row.rtt.failedSamples, 0);
 });
 
+test("never attributes a scenario-only Slack reply to a passing retry", async () => {
+  const evidence = canaryEvidence("slack", ["fail", "pass"]);
+  const selected = evidence.entries[1];
+  delete selected.result.timing;
+  selected.execution = { artifacts: [{ kind: "summary", path: "qa-suite-summary.json", source: "qa-suite" }] };
+  const observed = [{
+    scenarioId: "slack-canary",
+    matchedScenario: true,
+    triggerTimestamp: "2026-09-03T08:44:50.000Z",
+    timestamp: "2026-09-03T08:44:50.777Z",
+  }];
+  const { row } = await importModernSlack({ evidence, observed });
+  assert.deepEqual(row.rtt.warmSamples, []);
+  assert.equal(row.rtt.failedSamples, 1);
+});
+
 test("imports live transport summary RTT samples", async () => {
   const workspace = await makeWorkspace();
   const summaryPath = path.join(workspace, "sample-1", "slack-qa-summary.json");
