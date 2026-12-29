@@ -147,9 +147,12 @@ test("never attributes a scenario-only Slack reply to a passing retry", async ()
     triggerTimestamp: "2026-09-03T08:44:50.000Z",
     timestamp: "2026-09-03T08:44:50.777Z",
   }];
-  const { row } = await importModernSlack({ evidence, observed });
+  const truncated = structuredClone(evidence);
+  truncated.entries.shift();
+  truncated.occurrences.splice(1, 1);
+  const { row } = await importModernSlack({ samples: [{ evidence, observed }, { evidence: truncated, observed }] });
   assert.deepEqual(row.rtt.warmSamples, []);
-  assert.equal(row.rtt.failedSamples, 1);
+  assert.equal(row.rtt.failedSamples, 2);
 });
 
 test("imports live transport summary RTT samples", async () => {

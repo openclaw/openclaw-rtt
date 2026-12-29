@@ -90,6 +90,16 @@ test("never attributes a scenario-only Discord reply to a passing retry", async 
   assert.equal(row.discord.samples[1].rttMs, undefined);
 });
 
+test("preserves continue for a v2 Discord canary without a result", async () => {
+  const workspace = await makeWorkspace();
+  const samples = await writeEvidenceSamples(workspace, [
+    { generatedAt: "2026-12-01T00:00:00Z" },
+    { generatedAt: "2026-12-01T00:00:00Z", result: null },
+  ]);
+  const { stdout } = await execFileAsync(process.execPath, [IMPORT_SCRIPT, "--check-opening", samples]);
+  assert.equal(stdout.trim(), "continue");
+});
+
 test("only confirmed Discord failures qualify for stopping a v3 batch", async () => {
   const workspace = await makeWorkspace();
   const opening = path.join(workspace, "samples.tsv");
@@ -104,6 +114,10 @@ test("only confirmed Discord failures qualify for stopping a v3 batch", async ()
   assert.equal(await check(), "stop");
   for (const status of ["pass", "blocked", "skipped"]) {
     await writeJson(samples[3], canaryEvidence("discord", [status]));
+    assert.equal(await check(), "continue");
+  }
+  for (const status of ["blocked", "skipped"]) {
+    await writeJson(samples[3], canaryEvidence("discord", ["fail", status]));
     assert.equal(await check(), "continue");
   }
   const retried = canaryEvidence("discord", ["fail", "fail"]);

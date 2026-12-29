@@ -108,7 +108,7 @@ export function channelEvidence(summary, channel, scenarioId, checkOpening = fal
   const passed = selected.terminalStatus === "pass" ? 1 : 0;
   // Observed messages only carry a scenario ID. A previous attempt may have
   // received a reply and then failed a later assertion.
-  const hasRetries = occurrences.some((item) =>
+  const hasRetries = selected.retryOf !== null || occurrences.some((item) =>
     item !== selected && item.scenario?.instanceOccurrenceId === anchor.id);
   return { entry, hasRetries, counts: { total: 1, passed, failed: 1 - passed } };
 }

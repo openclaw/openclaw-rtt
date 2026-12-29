@@ -101,6 +101,7 @@ function normalizeEvidenceSummary(value, checkOpening) {
     // Every attempt contributes to the early-stop decision, including a
     // failed retry when the first failure remains the selected result.
     for (const { result: attempt } of value.entries) {
+      if (attempt == null) continue;
       if (attempt.timing !== undefined) requireObject(attempt.timing, "qa evidence discord-canary timing");
       const durations = [attempt.timing?.rttMs, attempt.rttMeasurement?.finalMatchedReplyRttMs];
       if (durations.some((ms) => ms !== undefined && (!Number.isFinite(ms) || ms <= 0))) {
@@ -227,7 +228,10 @@ async function readSample(entry, index, checkOpening) {
     index,
     summary,
     runBounds,
-    reportedFailure: evidence.kind === "openclaw.qa.evidence-summary" && scenario?.status === "fail",
+    // A blocked or skipped retry leaves the initial failure selected, but
+    // does not confirm a failure for the purpose of shortening the batch.
+    reportedFailure: checkOpening && evidence.kind === "openclaw.qa.evidence-summary" &&
+      evidence.entries.every((row) => row.result?.status === "fail"),
     status: scenario?.status === "pass" && rttMs !== undefined ? "pass" : "fail",
     rttMs,
     rttSource,
