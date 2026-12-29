@@ -63,14 +63,14 @@ Use this as release coverage and regression signal, not a channel speed ranking.
 
 <!-- release-coverage:start -->
 
-Latest imported release coverage run: `2026-12-29T07:43:42.239Z`
+Latest imported release coverage run: `2026-12-29T09:38:04.484Z`
 
 | Version | p50 σ | Telegram | Discord | Slack | WhatsApp | RPC | Control UI |
 |---|---:|---:|---:|---:|---:|---:|---:|
 | `2026.12.24-beta.3` | `1,101ms` | `1,999ms` | `2,566ms` | fail | fail | `1ms` | `248ms` |
 | `2026.12.24-beta.2` | `1,087ms` | `2,001ms` | `2,497ms` | fail | fail | `1ms` | `217ms` |
 | `2026.12.24-beta.1` | `1,298ms` | `2,000ms` | `3,127ms` | fail | fail | `1ms` | `193ms` |
-| `2026.12.23` | `897ms` | `2,000ms` | - | - | - | `1ms` | `209ms` |
+| `2026.12.23` | `897ms` | `2,000ms` | - | fail | fail | `1ms` | `209ms` |
 | `2026.12.22` | `896ms` | `1,998ms` | - | fail | fail | `0ms` | `212ms` |
 | `2026.12.21` | `896ms` | `1,999ms` | - | fail | fail | `1ms` | `215ms` |
 | `2026.12.21-beta.3` | `895ms` | `2,001ms` | - | fail | fail | `0ms` | `223ms` |
@@ -971,7 +971,7 @@ Slack release runs use the OpenClaw Slack QA harness with `mock-openai`, scenari
 | `2026.12.24-beta.3` | - | - | `5,559MB` | `5,559MB` | failed |
 | `2026.12.24-beta.2` | - | - | `5,614MB` | `5,614MB` | failed |
 | `2026.12.24-beta.1` | - | - | `5,537MB` | `5,537MB` | failed |
-| `2026.12.23` | - | - | - | - | missing: no imported run |
+| `2026.12.23` | - | - | `5,607MB` | `5,607MB` | failed |
 | `2026.12.22` | - | - | `5,526MB` | `5,526MB` | failed |
 | `2026.12.21` | - | - | `5,589MB` | `5,589MB` | failed |
 | `2026.12.21-beta.3` | - | - | `5,601MB` | `5,601MB` | failed |
@@ -1194,7 +1194,7 @@ WhatsApp release runs use the OpenClaw WhatsApp QA harness with `mock-openai`, s
 | `2026.12.24-beta.3` | - | - | `5,507MB` | `5,507MB` | failed: QA command exited with status 1 after producing a missing summary. |
 | `2026.12.24-beta.2` | - | - | `5,582MB` | `5,582MB` | failed: QA command exited with status 1 after producing a missing summary. |
 | `2026.12.24-beta.1` | - | - | `5,593MB` | `5,593MB` | failed: QA command exited with status 1 after producing a missing summary. |
-| `2026.12.23` | - | - | - | - | missing: no imported run |
+| `2026.12.23` | - | - | `5,587MB` | `5,587MB` | failed: QA command exited with status 1 after producing a missing summary. |
 | `2026.12.22` | - | - | `5,647MB` | `5,647MB` | failed: QA command exited with status 1 after producing a missing summary. |
 | `2026.12.21` | - | - | `5,355MB` | `5,355MB` | failed: QA command exited with status 1 after producing a missing summary. |
 | `2026.12.21-beta.3` | - | - | `5,509MB` | `5,509MB` | failed: QA command exited with status 1 after producing a missing summary. |
