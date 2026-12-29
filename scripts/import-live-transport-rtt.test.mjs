@@ -155,6 +155,25 @@ test("never attributes a scenario-only Slack reply to a passing retry", async ()
   assert.equal(row.rtt.failedSamples, 2);
 });
 
+test("uses companion timing only from the selected Slack retry", async () => {
+  const evidence = canaryEvidence("slack", ["fail", "pass"]);
+  const selected = evidence.entries[1];
+  delete selected.result.timing;
+  selected.test.title = "Slack canary echo";
+  selected.execution = { artifacts: [{ kind: "summary", path: "qa-suite-summary.json", source: "qa-suite" }] };
+  const samples = [undefined, evidence.entries[0].binding.occurrenceId, selected.binding.occurrenceId].map(
+    (id) => {
+      const companion = qaSuiteSummary();
+      companion.scenarios[0].evidenceOccurrenceId = id;
+      return { evidence, companion };
+    },
+  );
+  const { row } = await importModernSlack({ samples });
+  assert.deepEqual(row.samples.map((item) => item.status), ["fail", "fail", "pass"]);
+  assert.deepEqual(row.rtt.warmSamples, [2857]);
+  assert.deepEqual(row.rtt.sources, ["qa-suite-details"]);
+});
+
 test("imports live transport summary RTT samples", async () => {
   const workspace = await makeWorkspace();
   const summaryPath = path.join(workspace, "sample-1", "slack-qa-summary.json");

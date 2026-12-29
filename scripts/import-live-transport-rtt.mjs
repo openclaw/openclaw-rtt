@@ -108,7 +108,7 @@ async function normalizeEvidenceSummary(value, channel, scenarioId, summaryPath)
   }
   const { entry, counts } = evidence;
   const result = requireObject(entry.result, `qa evidence ${scenarioId} result`);
-  const companion = await loadQaSuiteCompanion(entry, summaryPath);
+  const companion = await loadQaSuiteCompanion(entry, summaryPath, evidence.hasRetries);
   const runBounds =
     companion?.runBounds ??
     parseRunBounds(
@@ -223,7 +223,7 @@ function selectQaSuiteArtifact(entry) {
   return artifactPath;
 }
 
-async function loadQaSuiteCompanion(entry, summaryPath) {
+async function loadQaSuiteCompanion(entry, summaryPath, hasRetries) {
   const artifactFilename = selectQaSuiteArtifact(entry);
   if (!artifactFilename) {
     return undefined;
@@ -254,7 +254,10 @@ async function loadQaSuiteCompanion(entry, summaryPath) {
     return { runBounds, rttMs: undefined };
   }
   const scenarios = suite.scenarios.filter((scenario) => scenario?.name === title);
-  if (scenarios.length !== 1 || scenarios[0]?.status !== "pass") {
+  // The suite reports the selected occurrence. A title may be shared by
+  // several attempts, so it cannot bind a retry's timing on its own.
+  if (scenarios.length !== 1 || scenarios[0]?.status !== "pass" ||
+      (hasRetries && scenarios[0].evidenceOccurrenceId !== entry.binding.occurrenceId)) {
     return { runBounds, rttMs: undefined };
   }
   const steps = Array.isArray(scenarios[0].steps) ? scenarios[0].steps : [];
