@@ -98,8 +98,6 @@ function normalizeEvidenceSummary(value, checkOpening) {
   const timing = result?.timing;
   if (checkOpening) {
     parseRunBounds(generatedAt, generatedAt);
-    // Every attempt contributes to the early-stop decision, including a
-    // failed retry when the first failure remains the selected result.
     for (const { result: attempt } of value.entries) {
       if (attempt == null) continue;
       if (attempt.timing !== undefined) requireObject(attempt.timing, "qa evidence discord-canary timing");
@@ -107,7 +105,6 @@ function normalizeEvidenceSummary(value, checkOpening) {
       if (durations.some((ms) => ms !== undefined && (!Number.isFinite(ms) || ms <= 0))) {
         throw new Error("Discord RTT values must be positive when present.");
       }
-      // Discord derives both durations from these same two message timestamps.
       const interval = extractScenarioMeasurement(attempt)?.runBounds.durationMs;
       if (interval !== undefined && durations.some((ms) => ms !== undefined && ms !== interval)) {
         throw new Error("Discord RTT must match the message interval.");
@@ -232,9 +229,6 @@ async function readSample(entry, index, checkOpening) {
     index,
     summary,
     runBounds,
-    // A blocked or skipped retry leaves the initial failure selected, but
-    // does not confirm a failure for the purpose of shortening the batch.
-    // A reversed observed interval is clamped to zero for historical reports.
     reportedFailure: checkOpening && observedRttMs !== 0 &&
       evidence.kind === "openclaw.qa.evidence-summary" &&
       evidence.entries.every((row) => row.result?.status === "fail"),

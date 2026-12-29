@@ -42,7 +42,6 @@ function validId(id) {
 
 function isOpeningEvidence(summary, anchor, selected) {
   const { entries, occurrences } = summary;
-  // Slim omits execution details but retains all occurrences and results.
   if (!["full", "slim"].includes(summary.evidenceMode) ||
       entries.length < 1 || entries.length > 2 || occurrences.length !== entries.length + 1 ||
       anchor.parentCell.executionKind !== "flow" || anchor.retryOf !== null ||
@@ -108,8 +107,6 @@ export function channelEvidence(summary, channel, scenarioId, checkOpening = fal
       !selected.terminalStatus || selected.terminalStatus !== entry.result?.status) return undefined;
   if (checkOpening && !isOpeningEvidence(summary, anchor, selected)) return undefined;
   const passed = selected.terminalStatus === "pass" ? 1 : 0;
-  // Observed messages only carry a scenario ID. A previous attempt may have
-  // received a reply and then failed a later assertion.
   const hasRetries = selected.retryOf !== null || occurrences.some((item) =>
     item !== selected && item.scenario?.instanceOccurrenceId === anchor.id);
   return { entry, hasRetries, counts: { total: 1, passed, failed: 1 - passed } };
