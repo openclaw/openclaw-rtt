@@ -12,6 +12,7 @@ import {
   rttStats,
 } from "./resource-metrics.mjs";
 import {
+  channelEvidence,
   extractObservedRtt,
   readJson,
   requireNumber,
@@ -87,14 +88,11 @@ function normalizeEvidenceSummary(value, checkOpening) {
   if (value?.kind !== "openclaw.qa.evidence-summary") {
     return value;
   }
-  const entries = Array.isArray(value.entries) ? value.entries : [];
-  if (checkOpening && (value.schemaVersion !== 2 || entries.length !== 1)) {
-    throw new Error("Expected one Discord canary in a version 2 QA evidence summary.");
+  const evidence = channelEvidence(value, DISCORD_CHANNEL.id, DISCORD_CHANNEL.scenario, checkOpening);
+  if (!evidence?.entry) {
+    throw new Error("qa evidence missing discord-canary or its selected observation.");
   }
-  const entry = entries.find((item) => item?.test?.id === "discord-canary");
-  if (!entry) {
-    throw new Error("qa evidence missing discord-canary.");
-  }
+  const { entry, counts } = evidence;
   const generatedAt = requireString(value.generatedAt, "qa evidence generatedAt");
   const result = entry.result;
   const timing = result?.timing;
@@ -111,15 +109,10 @@ function normalizeEvidenceSummary(value, checkOpening) {
   if (rttMs !== undefined && (typeof rttMs !== "number" || !Number.isFinite(rttMs))) {
     throw new Error("qa evidence discord-canary timing must include finite rttMs when present.");
   }
-  const passed = entries.filter((item) => item?.result?.status === "pass").length;
   return {
     startedAt: generatedAt,
     finishedAt: generatedAt,
-    counts: {
-      total: entries.length,
-      passed,
-      failed: entries.length - passed,
-    },
+    counts,
     scenarios: [
       {
         id: "discord-canary",

@@ -1,5 +1,6 @@
 import fs from "node:fs/promises";
 import path from "node:path";
+import { channelEvidence } from "./sample-data.mjs";
 
 const STABLE_SUMMARY_FILENAME = "rtt-summary.json";
 const SOURCE_METADATA_FILENAME = "rtt-summary-source.json";
@@ -34,7 +35,7 @@ function requireNumber(value, label) {
   return value;
 }
 
-function validateEvidenceSummary(value, scenarioId) {
+function validateEvidenceSummary(value, channel, scenarioId) {
   const summary = requireObject(value, "qa evidence");
   if (summary.kind !== "openclaw.qa.evidence-summary") {
     throw new InvalidSummaryError("qa evidence kind is not openclaw.qa.evidence-summary.");
@@ -43,7 +44,7 @@ function validateEvidenceSummary(value, scenarioId) {
   if (!Array.isArray(summary.entries)) {
     throw new InvalidSummaryError("qa evidence entries must be an array.");
   }
-  const entry = summary.entries.find((item) => item?.test?.id === scenarioId);
+  const entry = channelEvidence(summary, channel, scenarioId)?.entry;
   if (!entry) {
     throw new InvalidSummaryError(`qa evidence missing scenario ${scenarioId}.`);
   }
@@ -124,7 +125,7 @@ async function selectSummary(outputDir, canonicalFilename, channel, scenario) {
       throw new InvalidSummaryError(`invalid JSON: ${error.message}`);
     }
     const producerStatus = hasCanonical
-      ? validateEvidenceSummary(parsed, scenario)
+      ? validateEvidenceSummary(parsed, channel, scenario)
       : validateLegacySummary(parsed, scenario);
     const status = producerStatus === "pass" ? "pass" : "fail";
     await fs.copyFile(sourcePath, stableSummaryPath);

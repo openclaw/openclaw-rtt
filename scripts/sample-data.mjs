@@ -36,6 +36,79 @@ export async function readJson(pathname) {
   return JSON.parse(await fs.readFile(pathname, "utf8"));
 }
 
+function validId(id) {
+  return typeof id === "string" && id.trim() !== "";
+}
+
+function isOpeningEvidence(summary, anchor, selected) {
+  const { entries, occurrences } = summary;
+  if (entries.length < 1 || entries.length > 2 || occurrences.length !== entries.length + 1 ||
+      anchor.parentCell.executionKind !== "flow" || anchor.retryOf !== null ||
+      anchor.terminalStatus !== null || occurrences.some((item) => item.childOccurrenceIds !== undefined)) {
+    return false;
+  }
+  const observations = occurrences.filter((item) => item !== anchor);
+  for (const attempt of observations) {
+    const rows = entries.filter((item) => item?.binding?.occurrenceId === attempt.id);
+    const [row] = rows;
+    if (rows.length !== 1 || row.test?.id !== anchor.parentCell.scenarioId ||
+        row.test.kind !== "qa-scenario" || row.binding.assertionId !== null ||
+        row.effective !== (attempt === selected) || !belongsTo(attempt, anchor) ||
+        !["pass", "fail", "blocked", "skipped"].includes(attempt.terminalStatus) ||
+        attempt.terminalStatus !== row.result?.status || !Array.isArray(attempt.receipts) ||
+        !validId(row.binding.receiptId) ||
+        attempt.receipts.filter((receipt) => receipt?.id === row.binding.receiptId).length !== 1) {
+      return false;
+    }
+  }
+  const first = observations.find((attempt) => attempt.retryOf === null);
+  if (!first) return false;
+  if (observations.length === 1) return first === selected;
+  const retry = observations.find((attempt) => attempt.retryOf === first.id);
+  return first.terminalStatus === "fail" && retry !== undefined &&
+    selected === (retry.terminalStatus === "pass" ? retry : first);
+}
+
+function belongsTo(observation, anchor) {
+  return observation?.scenario?.kind === "observation" &&
+    observation.scenario.instanceOccurrenceId === anchor.id &&
+    observation.parentCell?.scenarioId === anchor.parentCell.scenarioId &&
+    observation.parentCell.channel === anchor.parentCell.channel &&
+    observation.parentCell.executionKind === anchor.parentCell.executionKind;
+}
+
+export function channelEvidence(summary, channel, scenarioId, checkOpening = false) {
+  const { entries, occurrences, schemaVersion } = summary;
+  if (!Array.isArray(entries)) return undefined;
+  if (schemaVersion !== 3) {
+    if (checkOpening && (schemaVersion !== 2 || entries.length !== 1)) return undefined;
+    const entry = entries.find((item) => item?.test?.id === scenarioId);
+    const passed = entries.filter((item) => item?.result?.status === "pass").length;
+    return { entry, counts: { total: entries.length, passed, failed: entries.length - passed } };
+  }
+
+  if (!Array.isArray(occurrences) || occurrences.some((item) => !validId(item?.id)) ||
+      new Set(occurrences.map((item) => item.id)).size !== occurrences.length) {
+    return undefined;
+  }
+  const anchors = occurrences.filter((item) => item.scenario?.kind === "instance" &&
+    item.parentCell?.scenarioId === scenarioId && item.parentCell.channel === channel);
+  if (anchors.length !== 1) return undefined;
+  const [anchor] = anchors;
+  const selected = occurrences.find((item) => item.id === anchor.scenario.resultOccurrenceId);
+  if (!belongsTo(selected, anchor) || occurrences.some((item) =>
+    Array.isArray(item.childOccurrenceIds) && item.childOccurrenceIds.includes(anchor.id))) {
+    return undefined;
+  }
+  const rows = entries.filter((item) => item?.binding?.occurrenceId === selected.id);
+  const [entry] = rows;
+  if (rows.length !== 1 || entry.test?.id !== scenarioId || entry.effective !== true ||
+      !selected.terminalStatus || selected.terminalStatus !== entry.result?.status) return undefined;
+  if (checkOpening && !isOpeningEvidence(summary, anchor, selected)) return undefined;
+  const passed = selected.terminalStatus === "pass" ? 1 : 0;
+  return { entry, counts: { total: 1, passed, failed: 1 - passed } };
+}
+
 export function extractObservedRtt(observedMessages, scenarioId, label = "observed messages") {
   if (!Array.isArray(observedMessages)) {
     throw new Error(`${label} must be an array.`);

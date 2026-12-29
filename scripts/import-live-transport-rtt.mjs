@@ -8,6 +8,7 @@ import {
 import { resolveChannelRttChannel } from "./channel-rtt-config.mjs";
 import {
   buildRunId,
+  channelEvidence,
   extractObservedRtt,
   readJson,
   requireNumber,
@@ -96,16 +97,16 @@ function parseRunBounds(startedAt, finishedAt) {
   return { finishedAt, finishedAtMs, startedAt, startedAtMs };
 }
 
-async function normalizeEvidenceSummary(value, scenarioId, summaryPath) {
+async function normalizeEvidenceSummary(value, channel, scenarioId, summaryPath) {
   if (value?.kind !== "openclaw.qa.evidence-summary") {
     return { summary: value };
   }
   requireString(value.generatedAt, "qa evidence generatedAt");
-  const entries = Array.isArray(value.entries) ? value.entries : [];
-  const entry = entries.find((item) => item?.test?.id === scenarioId);
-  if (!entry) {
-    throw new Error(`qa evidence missing ${scenarioId}.`);
+  const evidence = channelEvidence(value, channel, scenarioId);
+  if (!evidence?.entry) {
+    throw new Error(`qa evidence missing ${scenarioId} or its selected observation.`);
   }
+  const { entry, counts } = evidence;
   const result = requireObject(entry.result, `qa evidence ${scenarioId} result`);
   const companion = await loadQaSuiteCompanion(entry, summaryPath);
   const runBounds =
@@ -120,17 +121,12 @@ async function normalizeEvidenceSummary(value, scenarioId, summaryPath) {
   const timing = result.timing;
   const rttMs =
     timing && typeof timing === "object" && !Array.isArray(timing) ? timing.rttMs : undefined;
-  const passed = entries.filter((item) => item?.result?.status === "pass").length;
   return {
     companionRttMs: companion?.rttMs,
     summary: {
       startedAt: runBounds.startedAt,
       finishedAt: runBounds.finishedAt,
-      counts: {
-        total: entries.length,
-        passed,
-        failed: entries.length - passed,
-      },
+      counts,
       scenarios: [
         {
           id: scenarioId,
@@ -284,10 +280,11 @@ function selectScenario(summary, scenarioId) {
   return scenario;
 }
 
-async function readSample(entry, index, scenarioId) {
+async function readSample(entry, index, channel, scenarioId) {
   const summaryPath = path.resolve(entry.summaryPath);
   const normalized = await normalizeEvidenceSummary(
     await readJson(summaryPath),
+    channel,
     scenarioId,
     summaryPath,
   );
@@ -336,7 +333,7 @@ async function main() {
 
   const samples = [];
   for (let index = 0; index < entries.length; index += 1) {
-    samples.push(await readSample(entries[index], index + 1, scenarioId));
+    samples.push(await readSample(entries[index], index + 1, channel.id, scenarioId));
   }
 
   const sampleRunBounds = samples.map((sample, index) => {

@@ -5,7 +5,7 @@ import path from "node:path";
 import { fileURLToPath } from "node:url";
 import { promisify } from "node:util";
 import test from "node:test";
-import { makeWorkspace } from "./test-workspace.mjs";
+import { canaryEvidence, makeWorkspace, writeJson } from "./test-workspace.mjs";
 
 const execFileAsync = promisify(execFile);
 const REPO_ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), "..");
@@ -61,6 +61,49 @@ async function readDiscordRow(workspace, version) {
   );
   return JSON.parse(rows.trim());
 }
+
+test("only confirmed Discord failures qualify for stopping a v3 batch", async () => {
+  const workspace = await makeWorkspace();
+  const opening = path.join(workspace, "samples.tsv");
+  const samples = Array.from({ length: 4 }, (_, index) => path.join(workspace, `${index}.json`));
+  await fs.writeFile(opening, samples.join("\n"));
+  const check = async () => {
+    const { stdout } = await execFileAsync(process.execPath, [IMPORT_SCRIPT, "--check-opening", opening]);
+    return stdout.trim();
+  };
+  const failed = canaryEvidence("discord", ["fail"]);
+  for (const sample of samples) await writeJson(sample, failed);
+  assert.equal(await check(), "stop");
+  for (const status of ["pass", "blocked", "skipped"]) {
+    await writeJson(samples[3], canaryEvidence("discord", [status]));
+    assert.equal(await check(), "continue");
+  }
+  const retried = canaryEvidence("discord", ["fail", "fail"]);
+  retried.entries.reverse();
+  retried.occurrences.reverse();
+  await writeJson(samples[3], retried);
+  assert.equal(await check(), "stop");
+
+  for (const corrupt of [
+    (doc) => { doc.entries[0].effective = true; },
+    (doc) => { doc.entries[0].binding.receiptId = "unknown"; },
+    (doc) => { doc.entries[0].binding.assertionId = "unexpected"; },
+    (doc) => { doc.occurrences[0].retryOf = "unknown"; },
+    (doc) => { doc.occurrences[0].terminalStatus = "pass"; },
+    (doc) => { doc.occurrences[0].parentCell.channel = "slack"; },
+    (doc) => { doc.occurrences.push(doc.occurrences[0]); },
+    (doc) => { doc.occurrences[2].childOccurrenceIds = ["run-1"]; },
+    (doc) => {
+      doc.occurrences[0].terminalStatus = "pass";
+      doc.entries[0].result.status = "pass";
+    },
+  ]) {
+    const changed = structuredClone(retried);
+    corrupt(changed);
+    await writeJson(samples[3], changed);
+    await assert.rejects(check(), { code: 1 });
+  }
+});
 
 test("does not write failed Discord runs when pass is required", async () => {
   const workspace = await makeWorkspace();

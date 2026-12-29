@@ -6,7 +6,7 @@ import { fileURLToPath } from "node:url";
 import { promisify } from "node:util";
 import test from "node:test";
 import { readJsonl } from "./channel-storage.mjs";
-import { makeWorkspace, writeJson } from "./test-workspace.mjs";
+import { canaryEvidence, makeWorkspace, writeJson } from "./test-workspace.mjs";
 
 const execFileAsync = promisify(execFile);
 const REPO_ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), "..");
@@ -120,6 +120,21 @@ async function importModernSlack(options = {}) {
   );
   return { row, workspace };
 }
+
+test("imports the selected Slack retry with its own RTT, independent of row order", async () => {
+  const evidence = canaryEvidence("slack", ["fail", "pass"]);
+  evidence.entries[0].result.timing = { rttMs: 999 };
+  for (const entry of evidence.entries) {
+    entry.execution = { artifacts: [{ kind: "summary", path: "qa-suite-summary.json", source: "qa-suite" }] };
+  }
+  const reversed = structuredClone(evidence);
+  reversed.entries.reverse();
+  reversed.occurrences.reverse();
+  const { row } = await importModernSlack({ samples: [{ evidence }, { evidence: reversed }] });
+  assert.equal(row.run.status, "pass");
+  assert.deepEqual(row.rtt.warmSamples, [123, 123]);
+  assert.equal(row.rtt.failedSamples, 0);
+});
 
 test("imports live transport summary RTT samples", async () => {
   const workspace = await makeWorkspace();

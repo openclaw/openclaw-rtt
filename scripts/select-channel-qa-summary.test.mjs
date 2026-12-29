@@ -4,7 +4,7 @@ import fs from "node:fs/promises";
 import path from "node:path";
 import { fileURLToPath } from "node:url";
 import test from "node:test";
-import { makeWorkspace, writeJson } from "./test-workspace.mjs";
+import { canaryEvidence, makeWorkspace, writeJson } from "./test-workspace.mjs";
 
 const REPO_ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), "..");
 const SELECT_SCRIPT = path.join(REPO_ROOT, "scripts/select-channel-qa-summary.mjs");
@@ -72,6 +72,34 @@ test("canonical evidence wins over a legacy summary and preserves exact bytes", 
     scenario: "slack-canary",
     status: "pass",
   });
+});
+
+test("uses the v3 observation selected by the WhatsApp scenario, never a stale first failure", async () => {
+  const dir = await makeWorkspace();
+  const name = "qa-evidence.json";
+  const scenario = "whatsapp-canary";
+  const summary = canaryEvidence("whatsapp", ["fail", "pass"]);
+  await writeJson(path.join(dir, name), summary);
+  const result = runSelector(dir, name, "whatsapp", scenario);
+  assert.equal(result.status, 0, result.stderr);
+  assert.equal(result.stdout, "pass\n");
+  assert.deepEqual(JSON.parse(await fs.readFile(path.join(dir, "rtt-summary.json"), "utf8")), summary);
+
+  for (const invalid of [
+    (doc) => { doc.entries[1].effective = false; },
+    (doc) => { doc.occurrences[0].scenario.resultOccurrenceId = "absent"; },
+    (doc) => { doc.occurrences[2].scenario.instanceOccurrenceId = "different"; },
+    (doc) => { doc.occurrences[2].terminalStatus = "fail"; },
+    (doc) => { doc.occurrences.push({ ...doc.occurrences[0], id: "duplicate" }); },
+    (doc) => { doc.occurrences[2].parentCell.channel = "slack"; },
+  ]) {
+    const changed = structuredClone(summary);
+    invalid(changed);
+    await writeJson(path.join(dir, name), changed);
+    assert.equal(runSelector(dir, name, "whatsapp", scenario).status, 3);
+    assert.equal((await readMetadata(dir)).status, "invalid");
+    await assert.rejects(fs.stat(path.join(dir, "rtt-summary.json")), { code: "ENOENT" });
+  }
 });
 
 test("legacy Slack summary is selected when canonical evidence is absent", async () => {

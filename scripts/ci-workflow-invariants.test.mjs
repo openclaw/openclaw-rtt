@@ -5,6 +5,7 @@ import os from "node:os";
 import path from "node:path";
 import { fileURLToPath } from "node:url";
 import test from "node:test";
+import { canaryEvidence, writeJson } from "./test-workspace.mjs";
 
 const REPO_ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), "..");
 const WORKFLOWS_ROOT = path.join(REPO_ROOT, ".github/workflows");
@@ -335,6 +336,11 @@ for (const filename of ["main-discord-rtt.yml", "stable-release-discord-rtt.yml"
       '  if [[ "$CASE" == missing || ( "$CASE" == retry && "$attempt" == 1 ) ]]; then return 17; fi',
       '  local dir="$GITHUB_WORKSPACE/openclaw/$output_dir"',
       '  printf "max_rss_kb=300\\nelapsed_seconds=10\\n" > "$dir/resource-metrics.env"',
+      '  if [[ "$CASE" == v3-* ]]; then',
+      '    cp "$RUNNER_TEMP/opening.json" "$dir/qa-evidence.json"',
+      '    [[ "$CASE" == v3-passed ]]',
+      '    return',
+      '  fi',
       '  local status=fail',
       '  if [[ "$CASE" == healthy || "$CASE" == "pass-$sample" ]]; then status=pass; fi',
       '  local generated=2026-12-01T00:00:00Z',
@@ -394,10 +400,19 @@ for (const filename of ["main-discord-rtt.yml", "stable-release-discord-rtt.yml"
       ["schedule", "negative", 20, 20, 0],
       ["schedule", "negative-reply", 20, 20, 0],
       ["schedule", "zero-rtt", 20, 20, 0],
+      ["schedule", "v3-failed", 20, 4, 0],
+      ["schedule", "v3-passed", 20, 20, 0],
+      ["schedule", "v3-unverified", 20, 20, 0],
+      ["workflow_dispatch", "v3-failed", 7, 7, 0],
       ["workflow_dispatch", "failed", 7, 7, 0],
     ]) {
       const root = await fs.mkdtemp(path.join(os.tmpdir(), "discord-batch-"));
       t.after(() => fs.rm(root, { recursive: true, force: true }));
+      if (mode.startsWith("v3-")) {
+        const summary = canaryEvidence("discord", ["fail", mode === "v3-passed" ? "pass" : "fail"]);
+        if (mode === "v3-unverified") summary.occurrences[2].retryOf = null;
+        await writeJson(path.join(root, "opening.json"), summary);
+      }
       const cwd = path.join(root, "openclaw");
       await fs.mkdir(cwd);
       await fs.mkdir(path.join(root, "openclaw-qa"));
@@ -431,7 +446,7 @@ for (const filename of ["main-discord-rtt.yml", "stable-release-discord-rtt.yml"
       assert.equal(result.stdout.includes("Stopping scheduled Discord"), count > expected);
       const unverified = [
         "invalid", "timestamp", "measured", "bad-timing", "unversioned", "unsupported", "ambiguous",
-        "negative", "negative-reply", "zero-rtt",
+        "negative", "negative-reply", "zero-rtt", "v3-unverified",
       ];
       assert.equal(result.stdout.includes("Could not verify"), unverified.includes(mode));
       await assert.rejects(fs.access(path.join(cwd, "data")), { code: "ENOENT" });
@@ -443,7 +458,8 @@ for (const filename of ["main-discord-rtt.yml", "stable-release-discord-rtt.yml"
       ], { cwd, encoding: "utf8" });
       assert.equal(imported.status, 0, imported.stderr);
       const row = JSON.parse(await fs.readFile(path.join(cwd, "data/channels/discord/2026.12.1.jsonl"), "utf8"));
-      const successes = mode === "healthy" ? expected : mode.startsWith("pass-") ? 1 : 0;
+      const healthy = mode === "healthy" || mode === "v3-passed";
+      const successes = healthy ? expected : mode.startsWith("pass-") ? 1 : 0;
       assert.equal(row.run.status, successes === expected ? "pass" : "fail");
       assert.equal(row.rtt.failedSamples, expected - successes);
       assert.deepEqual(row.rtt.warmSamples, Array(successes).fill(123));
