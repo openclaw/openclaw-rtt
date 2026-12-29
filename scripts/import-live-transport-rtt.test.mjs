@@ -155,24 +155,25 @@ test("never attributes a scenario-only Slack reply to a passing retry", async ()
   assert.equal(row.rtt.failedSamples, 2);
 });
 
-test("uses companion timing only from the selected Slack retry", async () => {
-  const evidence = canaryEvidence("slack", ["fail", "pass"]);
-  const selected = evidence.entries[1];
-  delete selected.result.timing;
-  selected.test.title = "Slack canary echo";
-  selected.execution = { artifacts: [{ kind: "summary", path: "qa-suite-summary.json", source: "qa-suite" }] };
-  const samples = [undefined, evidence.entries[0].binding.occurrenceId, selected.binding.occurrenceId].map(
-    (id) => {
+for (const retried of [false, true]) {
+  test(`matches Slack companion timing to the selected occurrence (retry ${retried})`, async () => {
+    const evidence = canaryEvidence("slack", retried ? ["fail", "pass"] : ["pass"]);
+    const selected = evidence.entries.at(-1);
+    delete selected.result.timing;
+    selected.test.title = "Slack canary echo";
+    selected.execution = { artifacts: [{ kind: "summary", path: "qa-suite-summary.json", source: "qa-suite" }] };
+    const otherId = retried ? evidence.entries[0].binding.occurrenceId : "different-run";
+    const samples = [undefined, otherId, selected.binding.occurrenceId].map((id) => {
       const companion = qaSuiteSummary();
       companion.scenarios[0].evidenceOccurrenceId = id;
       return { evidence, companion };
-    },
-  );
-  const { row } = await importModernSlack({ samples });
-  assert.deepEqual(row.samples.map((item) => item.status), ["fail", "fail", "pass"]);
-  assert.deepEqual(row.rtt.warmSamples, [2857]);
-  assert.deepEqual(row.rtt.sources, ["qa-suite-details"]);
-});
+    });
+    const { row } = await importModernSlack({ samples });
+    assert.deepEqual(row.samples.map((item) => item.status), [retried ? "fail" : "pass", "fail", "pass"]);
+    assert.deepEqual(row.rtt.warmSamples, retried ? [2857] : [2857, 2857]);
+    assert.deepEqual(row.rtt.sources, ["qa-suite-details"]);
+  });
+}
 
 test("imports live transport summary RTT samples", async () => {
   const workspace = await makeWorkspace();

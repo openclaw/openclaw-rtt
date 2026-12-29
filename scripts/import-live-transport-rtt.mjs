@@ -256,8 +256,10 @@ async function loadQaSuiteCompanion(entry, summaryPath, hasRetries) {
   const scenarios = suite.scenarios.filter((scenario) => scenario?.name === title);
   // The suite reports the selected occurrence. A title may be shared by
   // several attempts, so it cannot bind a retry's timing on its own.
+  const observedId = scenarios[0]?.evidenceOccurrenceId;
+  const selectedId = entry.binding?.occurrenceId;
   if (scenarios.length !== 1 || scenarios[0]?.status !== "pass" ||
-      (hasRetries && scenarios[0].evidenceOccurrenceId !== entry.binding.occurrenceId)) {
+      ((hasRetries || (observedId !== undefined && selectedId !== undefined)) && observedId !== selectedId)) {
     return { runBounds, rttMs: undefined };
   }
   const steps = Array.isArray(scenarios[0].steps) ? scenarios[0].steps : [];

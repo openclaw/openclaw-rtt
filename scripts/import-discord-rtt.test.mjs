@@ -123,11 +123,20 @@ test("only confirmed Discord failures qualify for stopping a v3 batch", async ()
   const retried = canaryEvidence("discord", ["fail", "fail"]);
   retried.entries.reverse();
   retried.occurrences.reverse();
+  for (const { result } of retried.entries) {
+    result.rttMeasurement = {
+      finalMatchedReplyRttMs: 1000,
+      requestStartedAt: "2026-07-18T04:00:00.000Z",
+      responseObservedAt: "2026-07-18T04:00:01.000Z",
+    };
+  }
   await writeJson(samples[3], retried);
   assert.equal(await check(), "stop");
 
   for (const corrupt of [
     (doc) => { doc.entries[0].effective = true; },
+    (doc) => { doc.entries[0].result.rttMeasurement.finalMatchedReplyRttMs = 800; },
+    (doc) => { doc.entries[1].result.timing = { rttMs: 800 }; },
     (doc) => { doc.entries[0].result.timing = { rttMs: 0 }; },
     (doc) => { doc.entries[0].result.timing = { rttMs: "unknown" }; },
     (doc) => { doc.entries[0].result.rttMeasurement = { finalMatchedReplyRttMs: 0 }; },

@@ -107,7 +107,11 @@ function normalizeEvidenceSummary(value, checkOpening) {
       if (durations.some((ms) => ms !== undefined && (!Number.isFinite(ms) || ms <= 0))) {
         throw new Error("Discord RTT values must be positive when present.");
       }
-      if (attempt !== result) extractScenarioMeasurement(attempt);
+      // Discord derives both durations from these same two message timestamps.
+      const interval = extractScenarioMeasurement(attempt)?.runBounds.durationMs;
+      if (interval !== undefined && durations.some((ms) => ms !== undefined && ms !== interval)) {
+        throw new Error("Discord RTT must match the message interval.");
+      }
     }
   }
   const rttMs =
