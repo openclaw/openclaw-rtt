@@ -1,8 +1,14 @@
 import assert from "node:assert/strict";
+import { execFileSync } from "node:child_process";
+import { createHash } from "node:crypto";
 import fs from "node:fs/promises";
+import path from "node:path";
 import test from "node:test";
+import { fileURLToPath } from "node:url";
+import { makeWorkspace } from "./test-workspace.mjs";
 
 const workflowPath = new URL("../.github/workflows/release-channel-rtt.yml", import.meta.url);
+const discordPath = new URL("stable-release-discord-rtt.yml", workflowPath);
 const cachePin = "55cc8345863c7cc4c66a329aec7e433d2d1c52a9";
 
 function extractStep(workflow, name) {
@@ -35,27 +41,96 @@ test("dispatch modes preserve safe publication defaults", async () => {
 });
 
 test("release and QA native build caches use exact source identities", async () => {
-  const workflow = await fs.readFile(workflowPath, "utf8");
-  const identity = extractStep(workflow, "Resolve OpenClaw build cache identity");
+  const workspace = await makeWorkspace();
+  const qa = path.join(workspace, "openclaw-qa");
+  const release = path.join(workspace, "openclaw");
+  const script = fileURLToPath(new URL("./resolve-release-build-cache.mjs", import.meta.url));
+  const env = {
+    ...process.env,
+    PATH: `${workspace}:${process.env.PATH}`,
+    CACHE_OS: "Linux",
+    CACHE_ARCH: "X64",
+    GIT_CONFIG_GLOBAL: "/dev/null",
+  };
+  await fs.writeFile(path.join(workspace, "pnpm"), "#!/bin/sh\necho 12.29.0\n", { mode: 0o700 });
+  const git = (cwd, ...args) => execFileSync("git", args, { cwd, env, encoding: "utf8" });
+  for (const repo of [qa, release]) {
+    await fs.mkdir(repo);
+    git(repo, "init", "--quiet");
+    await fs.writeFile(path.join(repo, "source.ts"), "original\n");
+    git(repo, "add", "source.ts");
+    git(repo, "-c", "user.name=RTT", "-c", "user.email=rtt@example.invalid", "commit", "-qm", "base");
+  }
+  const keys = () =>
+    execFileSync(process.execPath, [script], { cwd: workspace, env, encoding: "utf8" })
+      .trim()
+      .split("\n");
+  const head = (repo) => git(repo, "rev-parse", "HEAD").trim();
+  const prefix = `openclaw-release-channel-rtt-build-v2-Linux-X64-node-${process.version}-pnpm-12.29.0-full-private-qa`;
+  const releaseKey = `release_key=${prefix}-release-${head(release)}`;
+  const qaKey = `qa_key=${prefix}-qa-${head(qa)}-patch-`;
+  assert.deepEqual(keys(), [releaseKey, qaKey + createHash("sha256").digest("hex")]);
 
-  assert.match(identity, /node_version="\$\(node --version\)"/u);
-  assert.match(identity, /pnpm_version="\$\(pnpm --version\)"/u);
-  assert.match(identity, /release_head="\$\(git -C openclaw rev-parse HEAD\)"/u);
-  assert.match(identity, /qa_head="\$\(git -C openclaw-qa rev-parse HEAD\)"/u);
-  assert.match(identity, /git -C openclaw-qa diff --binary --no-ext-diff HEAD --/u);
-  assert.match(identity, /git -C openclaw-qa ls-files --others --exclude-standard -z/u);
-  assert.match(identity, /sha256sum \| cut -d' ' -f1/u);
-  assert.match(
-    identity,
-    /identity="openclaw-release-channel-rtt-build-v2-\$\{CACHE_OS\}-\$\{CACHE_ARCH\}-node-\$\{node_version\}-pnpm-\$\{pnpm_version\}-full-private-qa"/u,
+  await fs.writeFile(path.join(qa, "source.ts"), "patched\n");
+  const tracked = keys();
+  const names = ["a new helper.mjs", "z.d.mts"];
+  for (const file of names.toReversed()) {
+    await fs.writeFile(path.join(qa, file), file);
+  }
+  const patch = createHash("sha256");
+  patch.update(git(qa, "diff", "--binary", "--no-ext-diff", "HEAD", "--"));
+  for (const file of names) {
+    patch.update(`untracked:${file}\0`).update(git(qa, "hash-object", "--", file));
+  }
+  const patched = keys();
+  assert.deepEqual(patched, [releaseKey, qaKey + patch.digest("hex")]);
+  assert.notEqual(tracked[1], patched[1]);
+  await fs.appendFile(path.join(qa, names[0]), "changed\n");
+  const changed = keys();
+  assert.equal(changed[0], releaseKey);
+  assert.notEqual(changed[1], patched[1]);
+  env.CACHE_ARCH = "ARM64";
+  assert.notEqual(keys()[1], changed[1]);
+});
+
+test("Discord and channel measurements share only the verified QA cache steps", async () => {
+  const channel = await fs.readFile(workflowPath, "utf8");
+  const discord = await fs.readFile(discordPath, "utf8");
+  const identity = "Resolve OpenClaw build cache identity";
+  const restore = "Restore OpenClaw QA harness build cache";
+  const save = "Save OpenClaw QA harness build cache";
+  for (const name of [identity, restore, save]) {
+    assert.equal(extractStep(discord, name), extractStep(channel, name));
+  }
+  const resolver = extractStep(channel, identity);
+  assert.ok(resolver.includes("CACHE_ARCH: ${{ runner.arch }}"));
+  assert.ok(resolver.includes("CACHE_OS: ${{ runner.os }}"));
+  assert.ok(
+    resolver.includes('run: node openclaw-rtt/scripts/resolve-release-build-cache.mjs >>"$GITHUB_OUTPUT"'),
   );
-  assert.doesNotMatch(identity, /openclaw-release-channel-rtt-build-v1/u);
-  assert.match(identity, /printf 'release_key=%s-release-%s\\n' "\$identity" "\$release_head"/u);
-  assert.match(
+  const names = [
+    "Patch release QA compatibility",
+    "Verify OpenClaw release ref",
+    "Verify OpenClaw QA harness ref",
     identity,
-    /printf 'qa_key=%s-qa-%s-patch-%s\\n' "\$identity" "\$qa_head" "\$qa_patch_digest"/u,
-  );
-  assert.doesNotMatch(identity, /restore_prefix|save_suffix|GITHUB_RUN_ID|GITHUB_RUN_ATTEMPT/u);
+    "Build OpenClaw release",
+    restore,
+    "Build OpenClaw QA harness",
+    save,
+    "Run Discord RTT samples",
+  ];
+  const order = names.map((name) => stepIndex(discord, name));
+  assert.deepEqual(order, order.toSorted((a, b) => a - b));
+  assert.doesNotMatch(discord, /openclaw\/\.artifacts\/build-all-cache|outputs\.release_key/u);
+  for (const workflow of [discord, channel]) {
+    for (const name of ["Build OpenClaw release", "Build OpenClaw QA harness"]) {
+      const build = extractStep(workflow, name);
+      assert.doesNotMatch(build, /^\s+if:/mu);
+      assert.match(build, /time pnpm build$/mu);
+      assert.match(build, /OPENCLAW_BUILD_PRIVATE_QA: "1"/u);
+      assert.match(build, /OPENCLAW_ENABLE_PRIVATE_QA_CLI: "1"/u);
+    }
+  }
 });
 
 test("native cache restore and save tightly wrap both full builds", async () => {

@@ -192,6 +192,14 @@ jobs:
             exit 1
           fi
 
+      - name: Resolve OpenClaw build cache identity
+        id: build_cache
+        env:
+          CACHE_ARCH: ${{ runner.arch }}
+          CACHE_OS: ${{ runner.os }}
+        shell: bash
+        run: node openclaw-rtt/scripts/resolve-release-build-cache.mjs >>"$GITHUB_OUTPUT"
+
       - name: Build OpenClaw release
         working-directory: openclaw
         env:
@@ -203,6 +211,13 @@ jobs:
           set -euo pipefail
           time pnpm build
 
+      - name: Restore OpenClaw QA harness build cache
+        id: restore_qa_build_cache
+        uses: actions/cache/restore@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
+        with:
+          path: openclaw-qa/.artifacts/build-all-cache
+          key: ${{ steps.build_cache.outputs.qa_key }}
+
       - name: Build OpenClaw QA harness
         working-directory: openclaw-qa
         env:
@@ -213,6 +228,13 @@ jobs:
         run: |
           set -euo pipefail
           time pnpm build
+
+      - name: Save OpenClaw QA harness build cache
+        if: steps.restore_qa_build_cache.outputs.cache-hit != 'true'
+        uses: actions/cache/save@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
+        with:
+          path: openclaw-qa/.artifacts/build-all-cache
+          key: ${{ steps.restore_qa_build_cache.outputs.cache-primary-key }}
 
       - name: Run Discord RTT samples
         id: discord_rtt
