@@ -1,0 +1,105 @@
+{
+  "channel": {
+    "id": "discord",
+    "label": "Discord",
+    "scenario": "discord-canary"
+  },
+  "package": {
+    "spec": "openclaw@2026.12.9-beta.3",
+    "version": "2026.12.9-beta.3"
+  },
+  "run": {
+    "id": "2026-12-30T132604291Z-openclaw_2026.12.9-beta.3-discord-rtt",
+    "startedAt": "2026-12-30T13:26:04.291Z",
+    "finishedAt": "2026-12-30T13:39:55.756Z",
+    "durationMs": 831465,
+    "status": "fail"
+  },
+  "mode": {
+    "providerMode": "mock-openai",
+    "scenarios": [
+      "discord-canary"
+    ],
+    "credentialSource": "mock-openai",
+    "credentialRole": "ci"
+  },
+  "rtt": {
+    "warmSamples": [],
+    "failedSamples": 4,
+    "sources": []
+  },
+  "resources": {
+    "measurement": {
+      "kind": "process-max-rss",
+      "scope": "qa-command",
+      "command": "pnpm openclaw qa discord"
+    },
+    "maxRssKbSamples": [
+      5355228,
+      5469852,
+      5359420,
+      5440748
+    ],
+    "elapsedSecondsSamples": [
+      194.66,
+      146.3,
+      187.05,
+      195.19
+    ],
+    "maxRssKb": {
+      "avg": 5406312,
+      "p50": 5359420,
+      "p95": 5469852,
+      "max": 5469852
+    },
+    "elapsedSeconds": {
+      "avg": 180.8,
+      "p50": 187.05,
+      "p95": 195.19,
+      "max": 195.19
+    }
+  },
+  "discord": {
+    "samples": [
+      {
+        "index": 1,
+        "status": "fail",
+        "details": "QA scenario flow timed out after 45000ms",
+        "resources": {
+          "maxRssKb": 5355228,
+          "elapsedSeconds": 194.66
+        }
+      },
+      {
+        "index": 2,
+        "status": "fail",
+        "details": "QA scenario flow timed out after 45000ms",
+        "resources": {
+          "maxRssKb": 5469852,
+          "elapsedSeconds": 146.3
+        }
+      },
+      {
+        "index": 3,
+        "status": "fail",
+        "details": "QA scenario flow timed out after 45000ms",
+        "resources": {
+          "maxRssKb": 5359420,
+          "elapsedSeconds": 187.05
+        }
+      },
+      {
+        "index": 4,
+        "status": "fail",
+        "details": "QA scenario flow timed out after 45000ms",
+        "resources": {
+          "maxRssKb": 5440748,
+          "elapsedSeconds": 195.19
+        }
+      }
+    ]
+  },
+  "artifacts": {
+    "resultPath": "runs/discord/2026-12-30T132604291Z-openclaw_2026.12.9-beta.3-discord-rtt/result.json"
+  }
+}

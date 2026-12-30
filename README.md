@@ -63,11 +63,11 @@ Use this as release coverage and regression signal, not a channel speed ranking.
 
 <!-- release-coverage:start -->
 
-Latest imported release coverage run: `2026-12-30T09:38:35.376Z`
+Latest imported release coverage run: `2026-12-30T13:41:26.096Z`
 
 | Version | p50 σ | Telegram | Discord | Slack | WhatsApp | RPC | Control UI |
 |---|---:|---:|---:|---:|---:|---:|---:|
-| `2026.12.24` | `893ms` | `2,000ms` | - | fail | fail | `1ms` | `230ms` |
+| `2026.12.24` | `1,070ms` | `2,000ms` | `2,450ms` | fail | fail | `1ms` | `230ms` |
 | `2026.12.24-beta.3` | `1,101ms` | `1,999ms` | `2,566ms` | fail | fail | `1ms` | `248ms` |
 | `2026.12.24-beta.2` | `1,087ms` | `2,001ms` | `2,497ms` | fail | fail | `1ms` | `217ms` |
 | `2026.12.24-beta.1` | `1,298ms` | `2,000ms` | `3,127ms` | fail | fail | `1ms` | `193ms` |
@@ -98,7 +98,7 @@ Latest imported release coverage run: `2026-12-30T09:38:35.376Z`
 | `2026.12.11` | `896ms` | `2,000ms` | - | fail | fail | `6ms` | `210ms` |
 | `2026.12.10` | `898ms` | `2,001ms` | - | fail | fail | `5ms` | `203ms` |
 | `2026.12.9` | `895ms` | `1,999ms` | - | fail | fail | `5ms` | `214ms` |
-| `2026.12.9-beta.3` | `871ms` | `1,990ms` | - | fail | fail | `6ms` | `318ms` |
+| `2026.12.9-beta.3` | `871ms` | `1,990ms` | timeout | fail | fail | `6ms` | `318ms` |
 | `2026.12.9-beta.2` | `887ms` | `1,999ms` | timeout | fail | fail | `3ms` | `258ms` |
 | `2026.12.9-beta.1` | `891ms` | `1,997ms` | - | fail | fail | `5ms` | `229ms` |
 | `2026.12.8` | `899ms` | `1,999ms` | timeout | fail | fail | `4ms` | `193ms` |
@@ -748,7 +748,7 @@ Discord release runs use the OpenClaw Discord QA harness with `mock-openai`, sce
 
 | npm version | RTT p50 | RTT p95 | RSS p50 | RSS p95 | Status |
 |---|---:|---:|---:|---:|---|
-| `2026.12.24` | - | - | - | - | missing: no imported run |
+| `2026.12.24` | `2,450ms` | `2,715ms` | `5,233MB` | `5,274MB` | ok |
 | `2026.12.24-beta.3` | `2,566ms` | `3,348ms` | `5,226MB` | `5,265MB` | ok |
 | `2026.12.24-beta.2` | `2,497ms` | `2,756ms` | `5,259MB` | `5,310MB` | ok |
 | `2026.12.24-beta.1` | `3,127ms` | `3,378ms` | `5,178MB` | `5,260MB` | ok |
@@ -779,7 +779,7 @@ Discord release runs use the OpenClaw Discord QA harness with `mock-openai`, sce
 | `2026.12.11` | - | - | - | - | missing: no imported run |
 | `2026.12.10` | - | - | - | - | missing: no imported run |
 | `2026.12.9` | - | - | - | - | missing: no imported run |
-| `2026.12.9-beta.3` | - | - | - | - | missing: no imported run |
+| `2026.12.9-beta.3` | - | - | `5,234MB` | `5,342MB` | timeout |
 | `2026.12.9-beta.2` | - | - | `5,218MB` | `5,310MB` | timeout |
 | `2026.12.9-beta.1` | - | - | - | - | missing: no imported run |
 | `2026.12.8` | - | - | `5,220MB` | `5,256MB` | timeout |
