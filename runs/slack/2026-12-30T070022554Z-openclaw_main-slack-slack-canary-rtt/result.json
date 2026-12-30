@@ -1,0 +1,72 @@
+{
+  "channel": {
+    "id": "slack",
+    "label": "Slack",
+    "scenario": "slack-canary"
+  },
+  "package": {
+    "spec": "openclaw@main",
+    "version": "2026.12.23+5049d85dda"
+  },
+  "run": {
+    "id": "2026-12-30T070022554Z-openclaw_main-slack-slack-canary-rtt",
+    "startedAt": "2026-12-30T07:00:22.554Z",
+    "finishedAt": "2026-12-30T07:01:23.746Z",
+    "durationMs": 61192,
+    "status": "fail"
+  },
+  "polling": {
+    "attemptSamples": [
+      3
+    ],
+    "retryCount": 2,
+    "maxAttempts": 3
+  },
+  "mode": {
+    "providerMode": "mock-openai",
+    "credentialSource": "mock-openai",
+    "credentialRole": "ci"
+  },
+  "rtt": {
+    "warmSamples": [],
+    "failedSamples": 1,
+    "sources": []
+  },
+  "resources": {
+    "measurement": {
+      "kind": "process-max-rss",
+      "scope": "qa-command",
+      "command": "pnpm openclaw qa slack"
+    },
+    "maxRssKbSamples": [
+      1722564
+    ],
+    "elapsedSecondsSamples": [
+      64.15
+    ],
+    "maxRssKb": {
+      "avg": 1722564,
+      "p50": 1722564,
+      "p95": 1722564,
+      "max": 1722564
+    },
+    "elapsedSeconds": {
+      "avg": 64.15,
+      "p50": 64.15,
+      "p95": 64.15,
+      "max": 64.15
+    }
+  },
+  "samples": [
+    {
+      "index": 1,
+      "status": "fail",
+      "attempts": 3,
+      "maxRssKb": 1722564,
+      "elapsedSeconds": 64.15
+    }
+  ],
+  "artifacts": {
+    "resultPath": "runs/slack/2026-12-30T070022554Z-openclaw_main-slack-slack-canary-rtt/result.json"
+  }
+}
