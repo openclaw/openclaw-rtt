@@ -63,7 +63,7 @@ Use this as release coverage and regression signal, not a channel speed ranking.
 
 <!-- release-coverage:start -->
 
-Latest imported release coverage run: `2026-12-31T18:25:05.182Z`
+Latest imported release coverage run: `2026-12-31T19:26:43.941Z`
 
 | Version | p50 σ | Telegram | Discord | Slack | WhatsApp | RPC | Control UI |
 |---|---:|---:|---:|---:|---:|---:|---:|
@@ -90,7 +90,7 @@ Latest imported release coverage run: `2026-12-31T18:25:05.182Z`
 | `2026.12.15-beta.3` | `893ms` | `1,998ms` | - | fail | fail | `1ms` | `229ms` |
 | `2026.12.15-beta.2` | `894ms` | `2,000ms` | - | fail | fail | `0ms` | `226ms` |
 | `2026.12.15-beta.1` | `889ms` | `2,000ms` | - | fail | fail | `1ms` | `253ms` |
-| `2026.12.14` | `895ms` | `2,000ms` | - | fail | fail | `1ms` | `220ms` |
+| `2026.12.14` | `1,300ms` | `2,000ms` | `3,149ms` | fail | fail | `1ms` | `220ms` |
 | `2026.12.13` | `1,069ms` | `1,999ms` | `2,470ms` | fail | fail | `1ms` | `261ms` |
 | `2026.12.12` | `883ms` | `1,998ms` | - | fail | fail | `1ms` | `282ms` |
 | `2026.12.12-beta.3` | `1,163ms` | `1,999ms` | `2,731ms` | fail | fail | `1ms` | `204ms` |
@@ -777,7 +777,7 @@ Discord release runs use the OpenClaw Discord QA harness with `mock-openai`, sce
 | `2026.12.15-beta.3` | - | - | - | - | missing: no imported run |
 | `2026.12.15-beta.2` | - | - | - | - | missing: no imported run |
 | `2026.12.15-beta.1` | - | - | - | - | missing: no imported run |
-| `2026.12.14` | - | - | - | - | missing: no imported run |
+| `2026.12.14` | `3,149ms` | `3,482ms` | `5,212MB` | `5,277MB` | ok |
 | `2026.12.13` | `2,470ms` | `2,967ms` | `5,281MB` | `5,326MB` | ok |
 | `2026.12.12` | - | - | - | - | missing: no imported run |
 | `2026.12.12-beta.3` | `2,731ms` | `3,895ms` | `5,220MB` | `5,266MB` | ok |
@@ -790,7 +790,7 @@ Discord release runs use the OpenClaw Discord QA harness with `mock-openai`, sce
 | `2026.12.9-beta.2` | - | - | `5,218MB` | `5,310MB` | timeout |
 | `2026.12.9-beta.1` | - | - | `5,191MB` | `5,198MB` | timeout |
 | `2026.12.8` | - | - | `5,220MB` | `5,256MB` | timeout |
-| `2026.12.7` | - | - | `5,153MB` | `5,224MB` | timeout |
+| `2026.12.7` | - | - | `5,128MB` | `5,236MB` | timeout |
 | `2026.12.6` | - | - | `5,211MB` | `5,237MB` | timeout |
 | `2026.12.6-beta.3` | - | - | `5,201MB` | `5,207MB` | timeout |
 | `2026.12.6-beta.2` | - | - | `5,266MB` | `5,332MB` | timeout |
