@@ -63,7 +63,7 @@ Use this as release coverage and regression signal, not a channel speed ranking.
 
 <!-- release-coverage:start -->
 
-Latest imported release coverage run: `2026-12-31T05:19:50.117Z`
+Latest imported release coverage run: `2026-12-31T07:30:31.013Z`
 
 | Version | p50 σ | Telegram | Discord | Slack | WhatsApp | RPC | Control UI |
 |---|---:|---:|---:|---:|---:|---:|---:|
@@ -95,8 +95,8 @@ Latest imported release coverage run: `2026-12-31T05:19:50.117Z`
 | `2026.12.12-beta.3` | `1,163ms` | `1,999ms` | `2,731ms` | fail | fail | `1ms` | `204ms` |
 | `2026.12.12-beta.2` | `1,178ms` | `2,002ms` | `2,785ms` | fail | fail | `1ms` | `216ms` |
 | `2026.12.12-beta.1` | `1,157ms` | `1,998ms` | `2,780ms` | fail | fail | `1ms` | `305ms` |
-| `2026.12.11` | `896ms` | `2,000ms` | - | fail | fail | `6ms` | `210ms` |
-| `2026.12.10` | `898ms` | `2,001ms` | - | fail | fail | `5ms` | `203ms` |
+| `2026.12.11` | `896ms` | `2,000ms` | timeout | fail | fail | `6ms` | `210ms` |
+| `2026.12.10` | `898ms` | `2,001ms` | timeout | fail | fail | `5ms` | `203ms` |
 | `2026.12.9` | `895ms` | `1,999ms` | timeout | fail | fail | `5ms` | `214ms` |
 | `2026.12.9-beta.3` | `871ms` | `1,990ms` | timeout | fail | fail | `6ms` | `318ms` |
 | `2026.12.9-beta.2` | `887ms` | `1,999ms` | timeout | fail | fail | `3ms` | `258ms` |
@@ -776,8 +776,8 @@ Discord release runs use the OpenClaw Discord QA harness with `mock-openai`, sce
 | `2026.12.12-beta.3` | `2,731ms` | `3,895ms` | `5,220MB` | `5,266MB` | ok |
 | `2026.12.12-beta.2` | `2,785ms` | `2,974ms` | `5,251MB` | `5,292MB` | ok |
 | `2026.12.12-beta.1` | `2,780ms` | `3,166ms` | `5,223MB` | `5,279MB` | ok |
-| `2026.12.11` | - | - | - | - | missing: no imported run |
-| `2026.12.10` | - | - | - | - | missing: no imported run |
+| `2026.12.11` | - | - | `5,244MB` | `5,369MB` | timeout |
+| `2026.12.10` | - | - | `5,261MB` | `5,299MB` | timeout |
 | `2026.12.9` | - | - | `5,218MB` | `5,242MB` | timeout |
 | `2026.12.9-beta.3` | - | - | `5,234MB` | `5,342MB` | timeout |
 | `2026.12.9-beta.2` | - | - | `5,218MB` | `5,310MB` | timeout |
