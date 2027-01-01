@@ -63,11 +63,11 @@ Use this as release coverage and regression signal, not a channel speed ranking.
 
 <!-- release-coverage:start -->
 
-Latest imported release coverage run: `2027-01-01T06:50:47.783Z`
+Latest imported release coverage run: `2027-01-01T09:38:00.193Z`
 
 | Version | p50 σ | Telegram | Discord | Slack | WhatsApp | RPC | Control UI |
 |---|---:|---:|---:|---:|---:|---:|---:|
-| `2026.12.26` | `895ms` | `2,000ms` | - | - | - | `1ms` | `221ms` |
+| `2026.12.26` | `895ms` | `2,000ms` | - | fail | fail | `1ms` | `221ms` |
 | `2026.12.25` | `1,075ms` | `1,999ms` | `2,463ms` | fail | fail | `1ms` | `222ms` |
 | `2026.12.24` | `1,070ms` | `2,000ms` | `2,450ms` | fail | fail | `1ms` | `230ms` |
 | `2026.12.24-beta.3` | `1,101ms` | `1,999ms` | `2,566ms` | fail | fail | `1ms` | `248ms` |
@@ -984,7 +984,7 @@ Slack release runs use the OpenClaw Slack QA harness with `mock-openai`, scenari
 
 | npm version | RTT p50 | RTT p95 | RSS p50 | RSS p95 | Status |
 |---|---:|---:|---:|---:|---|
-| `2026.12.26` | - | - | - | - | missing: no imported run |
+| `2026.12.26` | - | - | `5,607MB` | `5,607MB` | failed |
 | `2026.12.25` | - | - | `5,519MB` | `5,519MB` | failed |
 | `2026.12.24` | - | - | `5,551MB` | `5,551MB` | failed |
 | `2026.12.24-beta.3` | - | - | `5,559MB` | `5,559MB` | failed |
@@ -1211,7 +1211,7 @@ WhatsApp release runs use the OpenClaw WhatsApp QA harness with `mock-openai`, s
 
 | npm version | RTT p50 | RTT p95 | RSS p50 | RSS p95 | Status |
 |---|---:|---:|---:|---:|---|
-| `2026.12.26` | - | - | - | - | missing: no imported run |
+| `2026.12.26` | - | - | `5,626MB` | `5,626MB` | failed: QA command exited with status 1 after producing a missing summary. |
 | `2026.12.25` | - | - | `5,530MB` | `5,530MB` | failed: QA command exited with status 1 after producing a missing summary. |
 | `2026.12.24` | - | - | `5,683MB` | `5,683MB` | failed: QA command exited with status 1 after producing a missing summary. |
 | `2026.12.24-beta.3` | - | - | `5,507MB` | `5,507MB` | failed: QA command exited with status 1 after producing a missing summary. |
