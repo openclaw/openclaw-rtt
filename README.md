@@ -63,11 +63,11 @@ Use this as release coverage and regression signal, not a channel speed ranking.
 
 <!-- release-coverage:start -->
 
-Latest imported release coverage run: `2027-01-01T12:28:02.386Z`
+Latest imported release coverage run: `2027-01-01T12:45:58.507Z`
 
 | Version | p50 σ | Telegram | Discord | Slack | WhatsApp | RPC | Control UI |
 |---|---:|---:|---:|---:|---:|---:|---:|
-| `2027.1.1-beta.1` | n/a | `2,000ms` | - | - | - | - | - |
+| `2027.1.1-beta.1` | `893ms` | `2,000ms` | - | - | - | `0ms` | `235ms` |
 | `2026.12.26` | `895ms` | `2,000ms` | - | fail | fail | `1ms` | `221ms` |
 | `2026.12.25` | `1,075ms` | `1,999ms` | `2,463ms` | fail | fail | `1ms` | `222ms` |
 | `2026.12.24` | `1,070ms` | `2,000ms` | `2,450ms` | fail | fail | `1ms` | `230ms` |
@@ -293,11 +293,11 @@ The surface matrix tracks non-channel coverage separately so channel regressions
 
 <!-- surface-release-coverage:start -->
 
-Latest imported surface run: `2027-01-01T06:50:47.783Z`
+Latest imported surface run: `2027-01-01T12:45:58.507Z`
 
 | Version | RPC | Control UI |
 |---|---:|---:|
-| `2027.1.1-beta.1` | - | - |
+| `2027.1.1-beta.1` | `0ms` | `235ms` |
 | `2026.12.26` | `1ms` | `221ms` |
 | `2026.12.25` | `1ms` | `222ms` |
 | `2026.12.24` | `1ms` | `230ms` |
