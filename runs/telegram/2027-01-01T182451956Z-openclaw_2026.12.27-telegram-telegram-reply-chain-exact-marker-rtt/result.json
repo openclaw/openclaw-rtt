@@ -1,0 +1,73 @@
+{
+  "channel": {
+    "id": "telegram",
+    "label": "Telegram",
+    "scenario": "telegram-reply-chain-exact-marker"
+  },
+  "package": {
+    "spec": "openclaw@2026.12.27",
+    "version": "2026.12.27"
+  },
+  "run": {
+    "id": "2027-01-01T182451956Z-openclaw_2026.12.27-telegram-telegram-reply-chain-exact-marker-rtt",
+    "startedAt": "2027-01-01T18:24:51.956Z",
+    "finishedAt": "2027-01-01T18:26:41.926Z",
+    "durationMs": 109970,
+    "status": "pass"
+  },
+  "mode": {
+    "providerMode": "mock-openai",
+    "scenarios": [
+      "telegram-reply-chain-exact-marker"
+    ],
+    "source": "qa-evidence"
+  },
+  "rtt": {
+    "canaryMs": 1997,
+    "mentionReplyMs": 1997,
+    "avgMs": 1988,
+    "p50Ms": 1997,
+    "p95Ms": 2009,
+    "maxMs": 2027,
+    "failedSamples": 0,
+    "sampleCount": 20,
+    "sources": [
+      "qa-evidence"
+    ]
+  },
+  "samples": [
+    {
+      "index": 1,
+      "status": "pass",
+      "details": "aggregate timing from qa-evidence.json (20/20 samples passed)"
+    }
+  ],
+  "resources": {
+    "measurement": {
+      "kind": "process-max-rss",
+      "scope": "release-harness-command",
+      "command": "pnpm test:docker:npm-telegram-live"
+    },
+    "maxRssKbSamples": [
+      93564
+    ],
+    "elapsedSecondsSamples": [
+      109.94
+    ],
+    "maxRssKb": {
+      "avg": 93564,
+      "p50": 93564,
+      "p95": 93564,
+      "max": 93564
+    },
+    "elapsedSeconds": {
+      "avg": 109.94,
+      "p50": 109.94,
+      "p95": 109.94,
+      "max": 109.94
+    }
+  },
+  "artifacts": {
+    "resultPath": "runs/telegram/2027-01-01T182451956Z-openclaw_2026.12.27-telegram-telegram-reply-chain-exact-marker-rtt/result.json"
+  }
+}
