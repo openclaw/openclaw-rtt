@@ -63,7 +63,7 @@ Use this as release coverage and regression signal, not a channel speed ranking.
 
 <!-- release-coverage:start -->
 
-Latest imported release coverage run: `2027-01-02T11:10:29.161Z`
+Latest imported release coverage run: `2027-01-02T13:28:22.189Z`
 
 | Version | p50 σ | Telegram | Discord | Slack | WhatsApp | RPC | Control UI |
 |---|---:|---:|---:|---:|---:|---:|---:|
@@ -91,7 +91,7 @@ Latest imported release coverage run: `2027-01-02T11:10:29.161Z`
 | `2026.12.16` | `898ms` | `1,999ms` | - | fail | fail | `0ms` | `206ms` |
 | `2026.12.15` | `1,217ms` | `1,999ms` | `2,899ms` | fail | fail | `0ms` | `208ms` |
 | `2026.12.15-beta.3` | `893ms` | `1,998ms` | - | fail | fail | `1ms` | `229ms` |
-| `2026.12.15-beta.2` | `894ms` | `2,000ms` | - | fail | fail | `0ms` | `226ms` |
+| `2026.12.15-beta.2` | `1,166ms` | `2,000ms` | `2,754ms` | fail | fail | `0ms` | `226ms` |
 | `2026.12.15-beta.1` | `889ms` | `2,000ms` | - | fail | fail | `1ms` | `253ms` |
 | `2026.12.14` | `1,300ms` | `2,000ms` | `3,149ms` | fail | fail | `1ms` | `220ms` |
 | `2026.12.13` | `1,069ms` | `1,999ms` | `2,470ms` | fail | fail | `1ms` | `261ms` |
@@ -787,7 +787,7 @@ Discord release runs use the OpenClaw Discord QA harness with `mock-openai`, sce
 | `2026.12.16` | - | - | - | - | missing: no imported run |
 | `2026.12.15` | `2,899ms` | `3,222ms` | `5,227MB` | `5,277MB` | ok |
 | `2026.12.15-beta.3` | - | - | - | - | missing: no imported run |
-| `2026.12.15-beta.2` | - | - | - | - | missing: no imported run |
+| `2026.12.15-beta.2` | `2,754ms` | `2,997ms` | `5,212MB` | `5,294MB` | ok |
 | `2026.12.15-beta.1` | - | - | - | - | missing: no imported run |
 | `2026.12.14` | `3,149ms` | `3,482ms` | `5,212MB` | `5,277MB` | ok |
 | `2026.12.13` | `2,470ms` | `2,967ms` | `5,281MB` | `5,326MB` | ok |
@@ -814,7 +814,7 @@ Discord release runs use the OpenClaw Discord QA harness with `mock-openai`, sce
 | `2026.12.1` | - | - | `5,198MB` | `5,253MB` | timeout |
 | `2026.12.1-beta.4` | - | - | `5,224MB` | `5,303MB` | timeout |
 | `2026.12.1-beta.3` | - | - | `5,216MB` | `5,277MB` | timeout |
-| `2026.12.1-beta.2` | - | - | `5,236MB` | `5,263MB` | timeout |
+| `2026.12.1-beta.2` | - | - | `5,118MB` | `5,144MB` | timeout |
 | `2026.12.1-beta.1` | - | - | `5,218MB` | `5,271MB` | timeout |
 | `2026.11.36` | - | - | - | - | missing: no imported run |
 | `2026.11.35` | - | - | - | - | missing: no imported run |
